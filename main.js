@@ -203,19 +203,31 @@
     } catch (e) {}
 
     // --- 1. EARLY SHADOW ROOT INTERCEPTOR (ZERO-FLICKER SHADOW DOM) ---
+    function getDesiredHeaderLabel() {
+        const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
+        return isDesktop ? 'LIVE ACCOUNT' : 'LIVE';
+    }
+
     function sanitizeShadowRootNow(shadow) {
         if (!shadow || window.__qxExtPaused) return;
         try {
+            const desiredLabel = getDesiredHeaderLabel();
             const desiredStyle = `
                 svg.icon-academic, use[href*="icon-academic"], use[xlink\\:href*="icon-academic"] {
                     display: none !important; width: 0 !important; height: 0 !important; opacity: 0 !important;
                 }
-                .name {
+                :host .root .text .name,
+                :host .text .name,
+                :host .name,
+                .name,
+                .name * {
                     color: #0faf59 !important;
-                    font-size: 11px !important;
-                    font-weight: 500 !important;
-                    line-height: 1 !important;
-                    letter-spacing: 0.01em !important;
+                    font-size: 10px !important;
+                    font-weight: 600 !important;
+                    line-height: 1.1 !important;
+                    letter-spacing: 0.02em !important;
+                    text-transform: uppercase !important;
+                    white-space: nowrap !important;
                 }
             `;
             let st = shadow.querySelector('#qx-shadow-anti-demo');
@@ -224,22 +236,37 @@
                 st.id = 'qx-shadow-anti-demo';
                 st.textContent = desiredStyle;
                 shadow.appendChild(st);
-            } else if (!st.textContent.includes('font-weight: 500')) {
-                st.textContent = desiredStyle;
+            } else {
+                if (st.textContent !== desiredStyle) {
+                    st.textContent = desiredStyle;
+                }
+                if (shadow.lastElementChild !== st) {
+                    shadow.appendChild(st);
+                }
             }
-            const candidates = shadow.querySelectorAll('.name, div, span');
+            const candidates = shadow.querySelectorAll('.name, .name *, div, span');
             candidates.forEach(el => {
-                if (el.children.length > 0) return;
+                const isNameEl = el.classList && el.classList.contains('name');
+                if (!isNameEl && el.children.length > 0) return;
                 const txt = (el.textContent || '').trim();
-                if (!/^(?:demo|live)$/i.test(txt) && !el.classList.contains('name')) return;
+                if (!isNameEl && !/^(?:demo|live)(?:\s+account)?$/i.test(txt)) return;
                 if (txt.includes('$')) return;
-                if (/\bdemo\b/i.test(txt)) {
-                    el.textContent = 'LIVE';
+                if (isNameEl) {
+                    el.classList.remove('demo');
+                    el.classList.add('live');
+                }
+                if (!isNameEl || el.children.length === 0) {
+                    if (txt !== desiredLabel) {
+                        el.textContent = desiredLabel;
+                    }
                 }
                 el.style.setProperty('color', '#0faf59', 'important');
-                el.style.setProperty('font-size', '11px', 'important');
-                el.style.setProperty('font-weight', '500', 'important');
-                el.style.setProperty('line-height', '1', 'important');
+                el.style.setProperty('font-size', '10px', 'important');
+                el.style.setProperty('font-weight', '600', 'important');
+                el.style.setProperty('line-height', '1.1', 'important');
+                el.style.setProperty('letter-spacing', '0.02em', 'important');
+                el.style.setProperty('text-transform', 'uppercase', 'important');
+                el.style.setProperty('white-space', 'nowrap', 'important');
             });
         } catch (e) {}
     }
@@ -1992,6 +2019,9 @@
         cleanTitle();
         fixAccountLabels();
 
+        const desiredHeaderLabel = getDesiredHeaderLabel();
+        const isDesktopView = typeof window !== 'undefined' && window.innerWidth >= 768;
+
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
         let node;
         while ((node = walker.nextNode())) {
@@ -1999,6 +2029,17 @@
             if (!txt) continue;
             const parent = node.parentElement;
             if (parent && parent.closest('[data-qx-account="demo"], .qx-fake-tx-container')) {
+                continue;
+            }
+            if (parent && parent.closest('qx-usermenu-trigger')) {
+                const tTrim = txt.trim();
+                if (/^(?:demo|live)(?:\s+account)?$/i.test(tTrim)) {
+                    if (tTrim !== desiredHeaderLabel) node.nodeValue = desiredHeaderLabel;
+                    parent.style.setProperty('color', '#0faf59', 'important');
+                    parent.style.setProperty('font-size', '10px', 'important');
+                    parent.style.setProperty('font-weight', '600', 'important');
+                    parent.style.setProperty('line-height', '1.1', 'important');
+                }
                 continue;
             }
             if (/demo\s+account/i.test(txt)) continue;
@@ -2045,17 +2086,7 @@
                         rootDiv.insertAdjacentHTML('afterbegin', iconSvgHtml);
                     }
                 }
-                sr.querySelectorAll('.name, div, span').forEach(el => {
-                    if (el.children.length > 0) return;
-                    const txt = (el.textContent || '').trim();
-                    if (!/^(?:demo|live)$/i.test(txt) && !el.classList.contains('name')) return;
-                    if (txt.includes('$')) return;
-                    if (txt !== 'LIVE') el.textContent = 'LIVE';
-                    el.style.setProperty('color', '#0faf59', 'important');
-                    el.style.setProperty('font-size', '11px', 'important');
-                    el.style.setProperty('font-weight', '500', 'important');
-                    el.style.setProperty('line-height', '1', 'important');
-                });
+                sanitizeShadowRootNow(sr);
             } else {
                 const newTrigger = document.createElement('qx-usermenu-trigger');
                 for (let attr of trigger.attributes) {
@@ -2066,15 +2097,15 @@
                     <style>
                         :host { display: block; }
                         .root { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-                        .text { display: flex; align-items: center; gap: 6px; }
-                        .name { color: #0faf59 !important; font-weight: 500 !important; font-size: 11px !important; line-height: 1 !important; text-transform: uppercase !important; }
-                        .balance { color: #ffffff !important; font-size: 14px !important; font-weight: 700 !important; }
+                        .text { display: flex; flex-direction: ${isDesktopView ? 'column' : 'row'}; align-items: ${isDesktopView ? 'flex-start' : 'center'}; gap: ${isDesktopView ? '2px' : '6px'}; }
+                        .name { color: #0faf59 !important; font-weight: 600 !important; font-size: 10px !important; line-height: 1.1 !important; letter-spacing: 0.02em !important; text-transform: uppercase !important; white-space: nowrap !important; }
+                        .balance { color: #ffffff !important; font-size: 14px !important; font-weight: 700 !important; line-height: 1.1 !important; }
                         .icon { width: 16px; height: 16px; }
                     </style>
                     <div class="root">
                         ${iconSvgHtml}
                         <div class="text">
-                            <div class="name">LIVE</div>
+                            <div class="name live">${desiredHeaderLabel}</div>
                             <div class="balance">${match ? match[0] : formatUsd(balanceNum)}</div>
                         </div>
                         <svg class="caret" width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
