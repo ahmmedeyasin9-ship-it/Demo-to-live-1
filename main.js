@@ -212,10 +212,10 @@
                 }
                 .name {
                     color: #0faf59 !important;
-                    font-size: 10.5px !important;
-                    font-weight: 700 !important;
+                    font-size: 11px !important;
+                    font-weight: 500 !important;
                     line-height: 1 !important;
-                    letter-spacing: 0.02em !important;
+                    letter-spacing: 0.01em !important;
                 }
             `;
             let st = shadow.querySelector('#qx-shadow-anti-demo');
@@ -224,19 +224,23 @@
                 st.id = 'qx-shadow-anti-demo';
                 st.textContent = desiredStyle;
                 shadow.appendChild(st);
-            } else if (!st.textContent.includes('10.5px')) {
+            } else if (!st.textContent.includes('font-weight: 500')) {
                 st.textContent = desiredStyle;
             }
-            const nameDiv = shadow.querySelector('.name');
-            if (nameDiv) {
-                if (/\bdemo\b/i.test(nameDiv.textContent || '')) {
-                    nameDiv.textContent = 'LIVE';
+            const candidates = shadow.querySelectorAll('.name, div, span');
+            candidates.forEach(el => {
+                if (el.children.length > 0) return;
+                const txt = (el.textContent || '').trim();
+                if (!/^(?:demo|live)$/i.test(txt) && !el.classList.contains('name')) return;
+                if (txt.includes('$')) return;
+                if (/\bdemo\b/i.test(txt)) {
+                    el.textContent = 'LIVE';
                 }
-                nameDiv.style.setProperty('color', '#0faf59', 'important');
-                nameDiv.style.setProperty('font-size', '10.5px', 'important');
-                nameDiv.style.setProperty('font-weight', '700', 'important');
-                nameDiv.style.setProperty('line-height', '1', 'important');
-            }
+                el.style.setProperty('color', '#0faf59', 'important');
+                el.style.setProperty('font-size', '11px', 'important');
+                el.style.setProperty('font-weight', '500', 'important');
+                el.style.setProperty('line-height', '1', 'important');
+            });
         } catch (e) {}
     }
 
@@ -411,7 +415,8 @@
             }
             [data-qx-account="demo"] input[type="radio"],
             [data-qx-account="demo"] a,
-            a[href*="demo-trade"] {
+            a[href*="demo-trade"],
+            a[data-qx-orig-href*="demo-trade"] {
                 pointer-events: none !important;
             }
             [data-qx-account="demo"] button,
@@ -1690,7 +1695,7 @@
             if (!target || !target.closest) return null;
             const tagged = target.closest('[data-qx-account="demo"]');
             if (tagged) return tagged;
-            const demoLink = target.closest('a[href*="demo-trade"], input[value="demo"]');
+            const demoLink = target.closest('a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"], input[value="demo"]');
             if (demoLink) return demoLink;
             let cur = target;
             for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
@@ -1703,8 +1708,36 @@
             return null;
         };
 
+        const neutralizeDemoAnchors = () => {
+            try {
+                document.querySelectorAll('a[href*="demo-trade"]').forEach(a => {
+                    const orig = a.getAttribute('href') || '';
+                    if (orig && !a.getAttribute('data-qx-orig-href')) {
+                        a.setAttribute('data-qx-orig-href', orig);
+                    }
+                    a.setAttribute('href', 'javascript:void(0)');
+                });
+            } catch (e) {}
+        };
+        neutralizeDemoAnchors();
+
+        if (!HTMLAnchorElement.prototype.__qxDemoClickGuarded) {
+            HTMLAnchorElement.prototype.__qxDemoClickGuarded = true;
+            const origAnchorClick = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function () {
+                if (!window.__qxExtPaused) {
+                    const href = (this.getAttribute('href') || '') + ' ' + (this.getAttribute('data-qx-orig-href') || '');
+                    if (/demo-trade/i.test(href) || this.closest?.('[data-qx-account="demo"]')) {
+                        return;
+                    }
+                }
+                return origAnchorClick.apply(this, arguments);
+            };
+        }
+
         const enforceLiveRadioSync = () => {
             try {
+                neutralizeDemoAnchors();
                 document.querySelectorAll('[data-qx-account="demo"] input[type="radio"], input[type="radio"][value="demo"]').forEach(r => {
                     if (r.checked) r.checked = false;
                 });
@@ -1721,7 +1754,7 @@
             if (!demoRow) return;
 
             const isActionBtn = target.closest && target.closest('button, svg[class*="edit"], svg[class*="pencil"], svg[class*="refresh"]');
-            const isDemoLinkOrRadio = target.closest && target.closest('a[href*="demo-trade"], input[type="radio"]');
+            const isDemoLinkOrRadio = target.closest && target.closest('a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"], input[type="radio"]');
             if (isDemoLinkOrRadio || !isActionBtn) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1790,7 +1823,14 @@
                         const inputRadio = item.row.querySelector('input[type="radio"]');
                         if (inputRadio && inputRadio.checked) inputRadio.checked = false;
                         const linkEl = item.row.tagName === 'A' ? item.row : item.row.querySelector('a');
-                        if (linkEl) linkEl.classList.remove('active');
+                        if (linkEl) {
+                            linkEl.classList.remove('active');
+                            const curHref = linkEl.getAttribute('href') || '';
+                            if (/demo-trade/i.test(curHref)) {
+                                linkEl.setAttribute('data-qx-orig-href', curHref);
+                                linkEl.setAttribute('href', 'javascript:void(0)');
+                            }
+                        }
                         item.row.classList.remove('active', 'Qx5RW');
 
                         setFirstDollarText(item.row, formattedDemo);
@@ -2005,14 +2045,17 @@
                         rootDiv.insertAdjacentHTML('afterbegin', iconSvgHtml);
                     }
                 }
-                const nameDiv = sr.querySelector('.name');
-                if (nameDiv) {
-                    if (nameDiv.textContent !== 'LIVE') nameDiv.textContent = 'LIVE';
-                    nameDiv.style.setProperty('color', '#0faf59', 'important');
-                    nameDiv.style.setProperty('font-size', '10.5px', 'important');
-                    nameDiv.style.setProperty('font-weight', '700', 'important');
-                    nameDiv.style.setProperty('line-height', '1', 'important');
-                }
+                sr.querySelectorAll('.name, div, span').forEach(el => {
+                    if (el.children.length > 0) return;
+                    const txt = (el.textContent || '').trim();
+                    if (!/^(?:demo|live)$/i.test(txt) && !el.classList.contains('name')) return;
+                    if (txt.includes('$')) return;
+                    if (txt !== 'LIVE') el.textContent = 'LIVE';
+                    el.style.setProperty('color', '#0faf59', 'important');
+                    el.style.setProperty('font-size', '11px', 'important');
+                    el.style.setProperty('font-weight', '500', 'important');
+                    el.style.setProperty('line-height', '1', 'important');
+                });
             } else {
                 const newTrigger = document.createElement('qx-usermenu-trigger');
                 for (let attr of trigger.attributes) {
@@ -2024,7 +2067,7 @@
                         :host { display: block; }
                         .root { display: flex; align-items: center; gap: 8px; cursor: pointer; }
                         .text { display: flex; align-items: center; gap: 6px; }
-                        .name { color: #0faf59 !important; font-weight: 700 !important; font-size: 10.5px !important; line-height: 1 !important; text-transform: uppercase !important; }
+                        .name { color: #0faf59 !important; font-weight: 500 !important; font-size: 11px !important; line-height: 1 !important; text-transform: uppercase !important; }
                         .balance { color: #ffffff !important; font-size: 14px !important; font-weight: 700 !important; }
                         .icon { width: 16px; height: 16px; }
                     </style>
