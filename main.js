@@ -1,6 +1,6 @@
 /**
- * 0X Premium Full Script (v2.9 - Exact Quotex BD Flag + Memory-Only Leaderboard + Strict Toggle Lock + Compact LIVE)
- * (Exact Quotex Flag Size & Color + No Leaderboard LocalStorage + Zero-Switch Demo Guard + Native Compact LIVE Badge)
+ * 0X Premium Full Script (v3.6 - Complete PC & Phone Fix: Flags + Gold/Silver/Bronze Medals + LIVE ACCOUNT + Anti-DEMO)
+ * (CSP-Safe Exact Circular Flags + Dynamic Top-3 Medals + PC/Desktop LIVE ACCOUNT + Zero-Lag + No-Reload)
  */
 (function () {
     'use strict';
@@ -152,6 +152,31 @@
 
     function syncFromPopupStorage() {
         try {
+            const mem = window.__qxPopupMemState && typeof window.__qxPopupMemState === 'object' ? window.__qxPopupMemState : null;
+            if (mem) {
+                if (typeof mem.leaderboardName === 'string' && mem.leaderboardName.trim()) {
+                    panelConfig.customName = mem.leaderboardName.trim();
+                    window.qxCustomName = mem.leaderboardName.trim();
+                    LB_MEM_STATE.customName = mem.leaderboardName.trim();
+                }
+                if (typeof mem.countryFlag === 'string' && mem.countryFlag.trim()) {
+                    const cName = normalizeCountryName(mem.countryFlag);
+                    panelConfig.country = cName;
+                    window.qxCustomCountry = cName;
+                    LB_MEM_STATE.country = cName;
+                }
+                if (mem.leaderboardBalance !== undefined && mem.leaderboardBalance !== null && String(mem.leaderboardBalance).trim() !== '' && !isNaN(parseFloat(mem.leaderboardBalance))) {
+                    panelConfig.startingCapital = String(mem.leaderboardBalance).trim();
+                    window.qxCustomStartingCapital = String(mem.leaderboardBalance).trim();
+                    LB_MEM_STATE.startingCapital = String(mem.leaderboardBalance).trim();
+                }
+                if (typeof mem.profilePhotoUrl === 'string' && mem.profilePhotoUrl.trim()) {
+                    panelConfig.customAvatar = mem.profilePhotoUrl.trim();
+                    window.qxCustomAvatar = mem.profilePhotoUrl.trim();
+                    LB_MEM_STATE.customAvatar = mem.profilePhotoUrl.trim();
+                }
+            }
+
             const pName = localStorage.getItem('leaderboardName');
             if (pName && pName.trim()) {
                 panelConfig.customName = pName.trim();
@@ -189,11 +214,13 @@
 
     syncFromPopupStorage();
 
-    if (window.qxCustomName === undefined) window.qxCustomName = panelConfig.customName;
-    if (window.qxCustomCountry === undefined) window.qxCustomCountry = panelConfig.country;
+    if (!window.qxCustomName || !String(window.qxCustomName).trim()) window.qxCustomName = panelConfig.customName;
+    if (!window.qxCustomCountry || !String(window.qxCustomCountry).trim()) window.qxCustomCountry = panelConfig.country;
     if (panelConfig.customAvatar && !window.qxCustomAvatar) window.qxCustomAvatar = panelConfig.customAvatar;
-    if (panelConfig.startingCapital !== null && panelConfig.startingCapital !== undefined) {
+    if (panelConfig.startingCapital !== null && panelConfig.startingCapital !== undefined && String(panelConfig.startingCapital).trim() !== '') {
         window.qxCustomStartingCapital = String(panelConfig.startingCapital);
+    } else if (window.qxCustomStartingCapital === '' || isNaN(parseFloat(window.qxCustomStartingCapital))) {
+        delete window.qxCustomStartingCapital;
     }
 
     // Clear stale session flags from older versions that could interfere on /trade refresh
@@ -203,18 +230,55 @@
     } catch (e) {}
 
     // --- 1. EARLY SHADOW ROOT INTERCEPTOR (ZERO-FLICKER SHADOW DOM) ---
-    function getDesiredHeaderLabel() {
-        const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
-        return isDesktop ? 'LIVE ACCOUNT' : 'LIVE';
+    function isDesktopHeaderMode(shadow) {
+        try {
+            if (typeof window === 'undefined') return false;
+            const sr = shadow || window.__qxUsermenuShadow || document.querySelector('qx-usermenu-trigger')?.shadowRoot || null;
+            if (sr) {
+                const textBox = sr.querySelector('.text');
+                if (textBox) {
+                    const cs = window.getComputedStyle(textBox);
+                    if (cs && cs.flexDirection === 'column') return true;
+                }
+                const nameEl = sr.querySelector('.name');
+                const balEl = sr.querySelector('.balance');
+                if (nameEl && balEl) {
+                    const nr = nameEl.getBoundingClientRect();
+                    const br = balEl.getBoundingClientRect();
+                    if (nr.height > 0 && br.height > 0 && nr.bottom <= br.top + 4) return true;
+                }
+            }
+            const vw = Math.max(window.innerWidth || 0, document.documentElement?.clientWidth || 0);
+            if (vw >= 768) return true;
+            const ua = navigator.userAgent || '';
+            const isMobileUa = /Mobi|Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(ua);
+            if (!isMobileUa && ua.length > 0) return true;
+            const btns = document.querySelectorAll('header a, header button, [class*="header" i] a, [class*="header" i] button');
+            for (let i = 0; i < btns.length; i++) {
+                const txt = (btns[i].textContent || '').trim();
+                if (/^\+\s*deposit$/i.test(txt)) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function getDesiredHeaderLabel(shadow) {
+        return isDesktopHeaderMode(shadow) ? 'LIVE ACCOUNT' : 'LIVE';
     }
 
     function sanitizeShadowRootNow(shadow) {
-        if (!shadow || window.__qxExtPaused) return;
+        if (!shadow || window.__qxExtPaused || shadow.__qxInSanitize) return;
+        shadow.__qxInSanitize = true;
         try {
-            const desiredLabel = getDesiredHeaderLabel();
+            const desiredLabel = getDesiredHeaderLabel(shadow);
             const desiredStyle = `
                 svg.icon-academic, use[href*="icon-academic"], use[xlink\\:href*="icon-academic"] {
                     display: none !important; width: 0 !important; height: 0 !important; opacity: 0 !important;
+                }
+                :host .root .text,
+                :host .text {
+                    overflow: visible !important;
+                    max-width: none !important;
                 }
                 :host .root .text .name,
                 :host .text .name,
@@ -228,6 +292,9 @@
                     letter-spacing: 0.02em !important;
                     text-transform: uppercase !important;
                     white-space: nowrap !important;
+                    overflow: visible !important;
+                    text-overflow: clip !important;
+                    max-width: none !important;
                 }
             `;
             let st = shadow.querySelector('#qx-shadow-anti-demo');
@@ -252,23 +319,40 @@
                 if (!isNameEl && !/^(?:demo|live)(?:\s+account)?$/i.test(txt)) return;
                 if (txt.includes('$')) return;
                 if (isNameEl) {
-                    el.classList.remove('demo');
-                    el.classList.add('live');
+                    if (el.classList.contains('demo')) el.classList.remove('demo');
+                    if (!el.classList.contains('live')) el.classList.add('live');
                 }
                 if (!isNameEl || el.children.length === 0) {
                     if (txt !== desiredLabel) {
                         el.textContent = desiredLabel;
                     }
                 }
-                el.style.setProperty('color', '#0faf59', 'important');
-                el.style.setProperty('font-size', '10px', 'important');
-                el.style.setProperty('font-weight', '600', 'important');
-                el.style.setProperty('line-height', '1.1', 'important');
-                el.style.setProperty('letter-spacing', '0.02em', 'important');
-                el.style.setProperty('text-transform', 'uppercase', 'important');
-                el.style.setProperty('white-space', 'nowrap', 'important');
+                if (el.style.getPropertyValue('color') !== 'rgb(15, 175, 89)' && el.style.getPropertyValue('color') !== '#0faf59') {
+                    el.style.setProperty('color', '#0faf59', 'important');
+                }
+                if (el.style.getPropertyValue('font-size') !== '10px') {
+                    el.style.setProperty('font-size', '10px', 'important');
+                }
+                if (el.style.getPropertyValue('font-weight') !== '600') {
+                    el.style.setProperty('font-weight', '600', 'important');
+                }
+                if (el.style.getPropertyValue('line-height') !== '1.1') {
+                    el.style.setProperty('line-height', '1.1', 'important');
+                }
+                if (el.style.getPropertyValue('letter-spacing') !== '0.02em') {
+                    el.style.setProperty('letter-spacing', '0.02em', 'important');
+                }
+                if (el.style.getPropertyValue('text-transform') !== 'uppercase') {
+                    el.style.setProperty('text-transform', 'uppercase', 'important');
+                }
+                if (el.style.getPropertyValue('white-space') !== 'nowrap') {
+                    el.style.setProperty('white-space', 'nowrap', 'important');
+                }
             });
-        } catch (e) {}
+        } catch (e) {
+        } finally {
+            shadow.__qxInSanitize = false;
+        }
     }
 
     function attachShadowObserver(shadow) {
@@ -276,8 +360,16 @@
         shadow.__qxShadowObserved = true;
         sanitizeShadowRootNow(shadow);
         try {
-            const obs = new MutationObserver(() => sanitizeShadowRootNow(shadow));
-            obs.observe(shadow, { childList: true, subtree: true, characterData: true, attributes: true });
+            let shadowPending = false;
+            const obs = new MutationObserver(() => {
+                if (shadowPending || shadow.__qxInSanitize) return;
+                shadowPending = true;
+                queueMicrotask(() => {
+                    shadowPending = false;
+                    sanitizeShadowRootNow(shadow);
+                });
+            });
+            obs.observe(shadow, { childList: true, subtree: true, characterData: true });
         } catch (e) {}
     }
 
@@ -298,11 +390,97 @@
         } catch (e) {}
     })();
 
-    // --- 2. EARLY UNIVERSAL BACKGROUND DEMO WATERMARK INTERCEPTOR (Canvas2D + WebGL) ---
+    // --- 2. EARLY UNIVERSAL BACKGROUND DEMO WATERMARK INTERCEPTOR (Canvas2D + Offscreen + WebGL) ---
     (function earlyPatch() {
         try {
-            function isDemoCanvasText(text) {
-                return typeof text === 'string' && /\bdemo\b/i.test(text);
+            function parseColorAlpha(style) {
+                if (typeof style !== 'string') return 1;
+                const s = style.trim();
+                if (!s) return 1;
+                if (s[0] === '#') {
+                    if (s.length === 9) {
+                        const a = parseInt(s.slice(7, 9), 16);
+                        return Number.isNaN(a) ? 1 : a / 255;
+                    }
+                    if (s.length === 5) {
+                        const a = parseInt(s[4] + s[4], 16);
+                        return Number.isNaN(a) ? 1 : a / 255;
+                    }
+                    return 1;
+                }
+                if (/^rgba?\(/i.test(s) || /^hsla?\(/i.test(s)) {
+                    const m = s.match(/[,/]\s*([0-9]*\.?[0-9]+)\s*(%?)\s*\)$/);
+                    if (m) {
+                        let a = parseFloat(m[1]);
+                        if (m[2] === '%') a /= 100;
+                        return Number.isNaN(a) ? 1 : a;
+                    }
+                }
+                return 1;
+            }
+
+            function isWatermarkMutedColor(style) {
+                if (typeof style !== 'string') return false;
+                const s = style.trim().toLowerCase();
+                if (s.startsWith('#fff') || s.startsWith('#eee') || s.startsWith('#ddd') || s.startsWith('#ccc') || s.startsWith('#bbb') || s.startsWith('#aaa') || s.startsWith('#999') || s.startsWith('#888')) return true;
+                const m = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+                if (m) {
+                    const r = +m[1], g = +m[2], b = +m[3];
+                    return Math.max(r, g, b) - Math.min(r, g, b) <= 36;
+                }
+                return false;
+            }
+
+            function isLowAlphaWatermark(globalAlpha, style) {
+                const ga = typeof globalAlpha === 'number' ? globalAlpha : 1;
+                const sa = parseColorAlpha(style);
+                const eff = ga * sa;
+                return eff > 0 && eff < 0.16;
+            }
+
+            function isDemoCanvasText(ctx, text) {
+                if (typeof text !== 'string') return false;
+                const trimmed = text.trim();
+                if (!trimmed) return false;
+                if (/\bdemo\b/i.test(trimmed)) return true;
+                if (/^[demo\s]+$/i.test(trimmed) && typeof ctx?.font === 'string') {
+                    const m = ctx.font.match(/(\d+(?:\.\d+)?)\s*px/i);
+                    if (m && parseFloat(m[1]) >= 36) return true;
+                }
+                return false;
+            }
+
+            function patch2dContext(ctx) {
+                if (!ctx || ctx.__zeroxWatermarkBlocked) return;
+                ctx.__zeroxWatermarkBlocked = true;
+                const _s = ctx.stroke;
+                if (_s) {
+                    ctx.stroke = function (path) {
+                        if (!window.__qxExtPaused && this.globalAlpha > 0 && this.globalAlpha < 0.12) return;
+                        return path ? _s.call(this, path) : _s.call(this);
+                    };
+                }
+                const _f = ctx.fill;
+                if (_f) {
+                    ctx.fill = function (path) {
+                        if (!window.__qxExtPaused && ((this.globalAlpha > 0 && this.globalAlpha < 0.12) || (isLowAlphaWatermark(this.globalAlpha, this.fillStyle) && isWatermarkMutedColor(this.fillStyle)))) return;
+                        return path ? _f.call(this, path) : _f.call(this);
+                    };
+                }
+                const _ft = ctx.fillText;
+                if (_ft) {
+                    ctx.fillText = function (text) {
+                        if (!window.__qxExtPaused && (isDemoCanvasText(this, text) || isLowAlphaWatermark(this.globalAlpha, this.fillStyle))) return;
+                        return _ft.apply(this, arguments);
+                    };
+                }
+                const _st = ctx.strokeText;
+                if (_st) {
+                    ctx.strokeText = function (text) {
+                        if (!window.__qxExtPaused && (isDemoCanvasText(this, text) || isLowAlphaWatermark(this.globalAlpha, this.strokeStyle))) return;
+                        return _st.apply(this, arguments);
+                    };
+                }
             }
 
             if (typeof HTMLCanvasElement !== 'undefined' && !HTMLCanvasElement.prototype.__zeroxEarlyContextPatched) {
@@ -314,68 +492,38 @@
                     }
                     const ctx = origGetContext.apply(this, arguments);
                     if (ctx && (type === '2d' || type === 'experimental-2d')) {
-                        if (!ctx.__zeroxWatermarkBlocked) {
-                            ctx.__zeroxWatermarkBlocked = true;
-                            const _s = ctx.stroke;
-                            ctx.stroke = function (path) {
-                                if (!window.__qxExtPaused && ctx.globalAlpha > 0 && ctx.globalAlpha < 0.12) return;
-                                return path ? _s.call(this, path) : _s.call(this);
-                            };
-                            const _f = ctx.fill;
-                            if (_f) {
-                                ctx.fill = function (path) {
-                                    if (!window.__qxExtPaused && ctx.globalAlpha > 0 && ctx.globalAlpha < 0.12) return;
-                                    return path ? _f.call(this, path) : _f.call(this);
-                                };
-                            }
-                            const _ft = ctx.fillText;
-                            if (_ft) {
-                                ctx.fillText = function (text) {
-                                    if (!window.__qxExtPaused && (isDemoCanvasText(text) || (ctx.globalAlpha > 0 && ctx.globalAlpha < 0.15))) return;
-                                    return _ft.apply(this, arguments);
-                                };
-                            }
-                            const _st = ctx.strokeText;
-                            if (_st) {
-                                ctx.strokeText = function (text) {
-                                    if (!window.__qxExtPaused && (isDemoCanvasText(text) || (ctx.globalAlpha > 0 && ctx.globalAlpha < 0.15))) return;
-                                    return _st.apply(this, arguments);
-                                };
-                            }
-                        }
+                        patch2dContext(ctx);
                     }
                     return ctx;
                 };
             }
-            if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.__zeroxProtoWatermarkBlocked) {
-                CanvasRenderingContext2D.prototype.__zeroxProtoWatermarkBlocked = true;
-                const protoS = CanvasRenderingContext2D.prototype.stroke;
-                CanvasRenderingContext2D.prototype.stroke = function (path) {
-                    if (!window.__qxExtPaused && this.globalAlpha > 0 && this.globalAlpha < 0.12) return;
-                    return path ? protoS.call(this, path) : protoS.call(this);
-                };
-                const protoF = CanvasRenderingContext2D.prototype.fill;
-                if (protoF) {
-                    CanvasRenderingContext2D.prototype.fill = function (path) {
-                        if (!window.__qxExtPaused && this.globalAlpha > 0 && this.globalAlpha < 0.12) return;
-                        return path ? protoF.call(this, path) : protoF.call(this);
-                    };
-                }
-                const protoFT = CanvasRenderingContext2D.prototype.fillText;
-                if (protoFT) {
-                    CanvasRenderingContext2D.prototype.fillText = function (text) {
-                        if (!window.__qxExtPaused && (isDemoCanvasText(text) || (this.globalAlpha > 0 && this.globalAlpha < 0.15))) return;
-                        return protoFT.apply(this, arguments);
-                    };
-                }
-                const protoST = CanvasRenderingContext2D.prototype.strokeText;
-                if (protoST) {
-                    CanvasRenderingContext2D.prototype.strokeText = function (text) {
-                        if (!window.__qxExtPaused && (isDemoCanvasText(text) || (this.globalAlpha > 0 && this.globalAlpha < 0.15))) return;
-                        return protoST.apply(this, arguments);
+
+            if (typeof OffscreenCanvas !== 'undefined' && !OffscreenCanvas.prototype.__zeroxEarlyOffscreenPatched) {
+                OffscreenCanvas.prototype.__zeroxEarlyOffscreenPatched = true;
+                const origOffGetContext = OffscreenCanvas.prototype.getContext;
+                if (origOffGetContext) {
+                    OffscreenCanvas.prototype.getContext = function (type) {
+                        if (!window.__qxExtPaused && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) {
+                            return null;
+                        }
+                        const ctx = origOffGetContext.apply(this, arguments);
+                        if (ctx && (type === '2d' || type === 'experimental-2d')) {
+                            patch2dContext(ctx);
+                        }
+                        return ctx;
                     };
                 }
             }
+
+            if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.__zeroxProtoWatermarkBlocked) {
+                patch2dContext(CanvasRenderingContext2D.prototype);
+                CanvasRenderingContext2D.prototype.__zeroxProtoWatermarkBlocked = true;
+            }
+            if (typeof OffscreenCanvasRenderingContext2D !== 'undefined' && !OffscreenCanvasRenderingContext2D.prototype.__zeroxProtoWatermarkBlocked) {
+                patch2dContext(OffscreenCanvasRenderingContext2D.prototype);
+                OffscreenCanvasRenderingContext2D.prototype.__zeroxProtoWatermarkBlocked = true;
+            }
+
             function patchGl(proto) {
                 if (!proto || proto.__zeroxWebGlDrawPatched) return;
                 proto.__zeroxWebGlDrawPatched = true;
@@ -397,13 +545,17 @@
         const pStyle = document.createElement('style');
         pStyle.id = 'premium-styles';
         pStyle.innerHTML = `
-            .qx-hide-orig-el {
+            .qx-hide-orig-el,
+            .qx-demo-watermark-hidden,
+            [class*="watermark" i],
+            [data-watermark] {
                 display: none !important; visibility: hidden !important; width: 0 !important; height: 0 !important;
                 max-width: 0 !important; max-height: 0 !important; opacity: 0 !important; position: absolute !important;
                 pointer-events: none !important;
             }
             .qx-row-flag-circle, .qx-card-flag-circle {
                 border-radius: 50% !important;
+                aspect-ratio: 1 / 1 !important;
                 object-fit: cover !important;
                 display: inline-block !important;
                 vertical-align: middle !important;
@@ -417,6 +569,8 @@
                 overflow: hidden !important;
                 opacity: 1 !important;
                 visibility: visible !important;
+                max-width: none !important;
+                max-height: none !important;
             }
             .qx-row-flag-circle {
                 width: 20px;
@@ -463,6 +617,36 @@
                 flex-shrink: 0 !important; margin-left: -6px !important; margin-right: 6px !important; z-index: 2 !important;
                 background: #ffffff !important; position: relative !important;
             }
+            .qx-rank-medal-1 {
+                display: inline-flex !important; align-items: center !important; justify-content: center !important;
+                width: 20px !important; height: 20px !important; min-width: 20px !important; min-height: 20px !important;
+                border-radius: 50% !important;
+                background: linear-gradient(180deg, #ffe066 0%, #f5b700 100%) !important;
+                color: #3f2800 !important; font-weight: 700 !important; font-size: 11px !important;
+                border: 1px solid rgba(255, 232, 130, 0.7) !important;
+                box-shadow: 0 1px 4px rgba(245, 183, 0, 0.4) !important;
+                line-height: 1 !important;
+            }
+            .qx-rank-medal-2 {
+                display: inline-flex !important; align-items: center !important; justify-content: center !important;
+                width: 20px !important; height: 20px !important; min-width: 20px !important; min-height: 20px !important;
+                border-radius: 50% !important;
+                background: linear-gradient(180deg, #f1f5f9 0%, #94a3b8 100%) !important;
+                color: #1e293b !important; font-weight: 700 !important; font-size: 11px !important;
+                border: 1px solid rgba(255, 255, 255, 0.6) !important;
+                box-shadow: 0 1px 4px rgba(148, 163, 184, 0.35) !important;
+                line-height: 1 !important;
+            }
+            .qx-rank-medal-3 {
+                display: inline-flex !important; align-items: center !important; justify-content: center !important;
+                width: 20px !important; height: 20px !important; min-width: 20px !important; min-height: 20px !important;
+                border-radius: 50% !important;
+                background: linear-gradient(180deg, #f6ad55 0%, #c05621 100%) !important;
+                color: #ffffff !important; font-weight: 700 !important; font-size: 11px !important;
+                border: 1px solid rgba(251, 191, 36, 0.45) !important;
+                box-shadow: 0 1px 4px rgba(192, 86, 33, 0.35) !important;
+                line-height: 1 !important;
+            }
             .qx-plain-rank-badge, .qx-plain-rank-badge * {
                 background: transparent !important;
                 background-color: transparent !important;
@@ -473,7 +657,8 @@
                 color: #8c95a6 !important;
                 font-weight: 500 !important;
             }
-            .qx-plain-rank-badge::before, .qx-plain-rank-badge::after {
+            .qx-plain-rank-badge::before, .qx-plain-rank-badge::after,
+            .qx-no-pseudo::before, .qx-no-pseudo::after {
                 display: none !important;
                 content: none !important;
             }
@@ -531,6 +716,7 @@
                 if (window.__qxExtPaused) return str;
                 if (typeof str !== 'string' || !/demo/i.test(str)) return str;
                 if (isProtectedNode(el, str)) return str;
+                if (el && el.closest && el.closest('[class*="watermark" i], [data-watermark]')) return '';
                 return str
                     .replace(/demo-trade/gi, 'trade')
                     .replace(/Demo trading/gi, 'Live trading')
@@ -710,13 +896,13 @@
 
     window.qxUrlForceInterval = setInterval(() => {
         if (window.__qxExtPaused) return;
-        if (window.location.href.includes('demo-trade')) {
+        if (window.location.pathname.includes('demo-trade')) {
             try {
-                window.history.replaceState(window.history.state, '', window.location.href.replace('demo-trade', 'trade'));
+                window.history.replaceState(window.history.state, '', window.location.pathname.replace('demo-trade', 'trade') + window.location.search + window.location.hash);
             } catch (e) {}
         }
         cleanTitle();
-    }, 60);
+    }, 250);
 
     // --- 7. CORE HELPERS & EXACT QUOTEX FLAG SPRITE CACHE ---
     function parseDollarAmount(text) {
@@ -759,35 +945,61 @@
         return lastValidBalance;
     }
 
+    let lastBannerScanAt = 0;
     function removeBonusBanner() {
-        const allDivs = document.querySelectorAll('div, section, aside');
-        allDivs.forEach(el => {
+        const now = Date.now();
+        if (now - lastBannerScanAt < 900) return;
+        lastBannerScanAt = now;
+        const candidates = document.querySelectorAll('[class*="bonus"], [class*="banner"], [class*="promo"], header ~ div > div, section');
+        candidates.forEach(el => {
+            if (el.style.display === 'none' || el.children.length > 14) return;
             const text = el.textContent || '';
-            if (text.includes('50% bonus') || text.includes('bonus on your deposit') || text.includes('Get a 50%')) {
-                if (el.offsetHeight > 0 && el.offsetHeight < 400) {
-                    el.style.setProperty('display', 'none', 'important');
-                }
+            if (text.length < 300 && (text.includes('50% bonus') || text.includes('bonus on your deposit') || text.includes('Get a 50%'))) {
+                el.style.setProperty('display', 'none', 'important');
             }
         });
     }
 
     const currentInitBal = getBalance();
-    if (window.qxCustomStartingCapital === undefined || window.qxCustomStartingCapital === '0') {
+    if (!window.qxCustomStartingCapital || window.qxCustomStartingCapital === '0' || isNaN(parseFloat(window.qxCustomStartingCapital))) {
         window.qxCustomStartingCapital = currentInitBal !== null ? currentInitBal.toString() : '0';
         if (currentInitBal !== null) {
             panelConfig.startingCapital = window.qxCustomStartingCapital;
         }
     }
 
-    // Exact Quotex native BD circular flag matching Pic 2 (#006a4e deep green + #e2282c red)
-    const BD_QUOTEX_EXACT_SVG =
+    const svgFlagUri = (body) =>
         'data:image/svg+xml;charset=utf-8,' +
         encodeURIComponent(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' +
-            '<circle cx="12" cy="12" r="12" fill="#006a4e"/>' +
-            '<circle cx="10.8" cy="12" r="5.1" fill="#e2282c"/>' +
-            '</svg>'
+            '<defs><clipPath id="c"><circle cx="12" cy="12" r="12"/></clipPath></defs>' +
+            '<g clip-path="url(#c)">' + body + '</g></svg>'
         );
+
+    // Exact Quotex native BD circular flag (#006a4e deep green + #e2282c red) + CSP-safe circular SVGs for all 20 supported countries
+    const BD_QUOTEX_EXACT_SVG = svgFlagUri('<rect width="24" height="24" fill="#006a4e"/><circle cx="10.8" cy="12" r="5.1" fill="#e2282c"/>');
+    const EXACT_COUNTRY_FLAG_SVGS = {
+        bd: BD_QUOTEX_EXACT_SVG,
+        in: svgFlagUri('<rect width="24" height="8" y="0" fill="#ff9933"/><rect width="24" height="8" y="8" fill="#ffffff"/><rect width="24" height="8" y="16" fill="#138808"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#000080" stroke-width="1"/>'),
+        pk: svgFlagUri('<rect width="24" height="24" fill="#01411c"/><rect width="6.5" height="24" fill="#ffffff"/><circle cx="15.2" cy="12" r="4.5" fill="#ffffff"/><circle cx="16.4" cy="11" r="3.7" fill="#01411c"/>'),
+        us: svgFlagUri('<rect width="24" height="24" fill="#b22234"/><rect width="24" height="2" y="2" fill="#fff"/><rect width="24" height="2" y="6" fill="#fff"/><rect width="24" height="2" y="10" fill="#fff"/><rect width="24" height="2" y="14" fill="#fff"/><rect width="24" height="2" y="18" fill="#fff"/><rect width="24" height="2" y="22" fill="#fff"/><rect width="12" height="12" fill="#3c3b6e"/>'),
+        gb: svgFlagUri('<rect width="24" height="24" fill="#012169"/><path d="M0,0 L24,24 M24,0 L0,24" stroke="#fff" stroke-width="4"/><path d="M0,0 L24,24 M24,0 L0,24" stroke="#c8102e" stroke-width="2"/><path d="M12,0 V24 M0,12 H24" stroke="#fff" stroke-width="6"/><path d="M12,0 V24 M0,12 H24" stroke="#c8102e" stroke-width="3.6"/>'),
+        ae: svgFlagUri('<rect width="24" height="8" y="0" fill="#00732f"/><rect width="24" height="8" y="8" fill="#ffffff"/><rect width="24" height="8" y="16" fill="#000000"/><rect width="7" height="24" fill="#ff0000"/>'),
+        sa: svgFlagUri('<rect width="24" height="24" fill="#006c35"/><rect x="6" y="10" width="12" height="1.8" rx="0.9" fill="#ffffff"/><rect x="7" y="14" width="10" height="1.4" rx="0.7" fill="#ffffff"/>'),
+        my: svgFlagUri('<rect width="24" height="24" fill="#cc0001"/><rect width="24" height="3" y="3" fill="#fff"/><rect width="24" height="3" y="9" fill="#fff"/><rect width="24" height="3" y="15" fill="#fff"/><rect width="24" height="3" y="21" fill="#fff"/><rect width="12" height="12" fill="#010066"/><circle cx="6.2" cy="6" r="3" fill="#ffcc00"/>'),
+        sg: svgFlagUri('<rect width="24" height="12" y="0" fill="#ef3340"/><rect width="24" height="12" y="12" fill="#ffffff"/><circle cx="7.5" cy="6" r="3.4" fill="#ffffff"/><circle cx="8.8" cy="6" r="2.8" fill="#ef3340"/>'),
+        id: svgFlagUri('<rect width="24" height="12" y="0" fill="#ce1126"/><rect width="24" height="12" y="12" fill="#ffffff"/>'),
+        br: svgFlagUri('<rect width="24" height="24" fill="#009c3b"/><polygon points="12,3 21,12 12,21 3,12" fill="#ffdf00"/><circle cx="12" cy="12" r="4.3" fill="#002776"/>'),
+        tr: svgFlagUri('<rect width="24" height="24" fill="#e30a17"/><circle cx="10.5" cy="12" r="4.8" fill="#ffffff"/><circle cx="12" cy="12" r="3.8" fill="#e30a17"/><polygon points="15.5,12 17.5,11.3 16.3,13 16.3,11 17.5,12.7" fill="#ffffff"/>'),
+        ng: svgFlagUri('<rect width="8" height="24" x="0" fill="#008751"/><rect width="8" height="24" x="8" fill="#ffffff"/><rect width="8" height="24" x="16" fill="#008751"/>'),
+        za: svgFlagUri('<rect width="24" height="12" y="0" fill="#e03c31"/><rect width="24" height="12" y="12" fill="#001489"/><path d="M0,0 L12,12 L0,24 Z" fill="#000"/><path d="M0,0 L12,12 L24,12" stroke="#007749" stroke-width="5" fill="none"/><path d="M0,24 L12,12" stroke="#007749" stroke-width="5" fill="none"/>'),
+        ca: svgFlagUri('<rect width="6" height="24" x="0" fill="#ff0000"/><rect width="12" height="24" x="6" fill="#ffffff"/><rect width="6" height="24" x="18" fill="#ff0000"/><polygon points="12,6 13.6,10 17,9.5 14.5,12 15.5,15 12,13.5 8.5,15 9.5,12 7,9.5 10.4,10" fill="#ff0000"/>'),
+        au: svgFlagUri('<rect width="24" height="24" fill="#00008b"/><rect width="12" height="11" fill="#012169"/><path d="M6,0 V11 M0,5.5 H12" stroke="#fff" stroke-width="2.6"/><path d="M6,0 V11 M0,5.5 H12" stroke="#c8102e" stroke-width="1.4"/><circle cx="17.5" cy="8" r="1.4" fill="#fff"/><circle cx="16.5" cy="16" r="1.6" fill="#fff"/>'),
+        de: svgFlagUri('<rect width="24" height="8" y="0" fill="#000000"/><rect width="24" height="8" y="8" fill="#dd0000"/><rect width="24" height="8" y="16" fill="#ffce00"/>'),
+        fr: svgFlagUri('<rect width="8" height="24" x="0" fill="#0055a4"/><rect width="8" height="24" x="8" fill="#ffffff"/><rect width="8" height="24" x="16" fill="#ef4135"/>'),
+        it: svgFlagUri('<rect width="8" height="24" x="0" fill="#009246"/><rect width="8" height="24" x="8" fill="#ffffff"/><rect width="8" height="24" x="16" fill="#ce2b37"/>'),
+        es: svgFlagUri('<rect width="24" height="6" y="0" fill="#aa151b"/><rect width="24" height="12" y="6" fill="#f1bf00"/><rect width="24" height="6" y="18" fill="#aa151b"/>')
+    };
 
     const DEFAULT_USER_AVATAR_SVG =
         'data:image/svg+xml;utf8,' +
@@ -869,7 +1081,7 @@
             const m = id.match(/^(?:flag[-_])?([a-z]{2})$/i);
             if (!m) return;
             const code = m[1].toLowerCase();
-            if (QUOTEX_FLAG_DATA_URI_CACHE[code]) return;
+            if (code === 'bd' || QUOTEX_FLAG_DATA_URI_CACHE[code]) return;
 
             const vb = sym.getAttribute('viewBox') || '0 0 24 24';
             let inner = '';
@@ -894,7 +1106,6 @@
 
     function ensureSpriteCache() {
         try {
-            // Check inline sprites already present in document
             document.querySelectorAll('svg symbol[id*="flag-"]').forEach(sym => {
                 const rootSvg = sym.closest('svg');
                 if (rootSvg && !rootSvg.__qxExtracted) {
@@ -928,12 +1139,15 @@
 
     function getFlagImageSrc(countryCode) {
         const code = normalizeCountryCode(countryCode);
-        ensureSpriteCache();
-        if (QUOTEX_FLAG_DATA_URI_CACHE[code]) {
-            return QUOTEX_FLAG_DATA_URI_CACHE[code];
-        }
         if (code === 'bd') {
             return BD_QUOTEX_EXACT_SVG;
+        }
+        ensureSpriteCache();
+        if (EXACT_COUNTRY_FLAG_SVGS[code]) {
+            return EXACT_COUNTRY_FLAG_SVGS[code];
+        }
+        if (QUOTEX_FLAG_DATA_URI_CACHE[code]) {
+            return QUOTEX_FLAG_DATA_URI_CACHE[code];
         }
         return `https://flagcdn.com/w80/${code}.png`;
     }
@@ -942,8 +1156,7 @@
     const deepFixStyle = document.createElement('style');
     deepFixStyle.id = 'qx-deep-fix';
     deepFixStyle.textContent = `
-        qx-usermenu-trigger:not(.qx-ready), .v2KPX:not(.qx-ready), [class*="account"]:not(.qx-ready),
-        div[class*="dropdown"]:not(.qx-ready), div[class*="menu"]:not(.qx-ready) {
+        qx-usermenu-trigger:not(.qx-ready), .v2KPX:not(.qx-ready) {
             opacity: 0 !important;
             visibility: hidden !important;
         }
@@ -953,7 +1166,7 @@
     const style = document.createElement('style');
     style.id = 'qx-combined-style';
     style.textContent = `
-        .v2KPX, [class*="account"], qx-usermenu-trigger {
+        .v2KPX, qx-usermenu-trigger {
             display: inline-flex !important;
             align-items: center !important;
             justify-content: flex-start !important;
@@ -967,7 +1180,7 @@
         svg.icon-academic, .v2KPX svg:not(.qx-level-icon) {
             display: none !important; visibility: hidden !important; width: 0 !important; height: 0 !important;
         }
-        .usFyP, [class*="watermark"] {
+        .usFyP, [class*="watermark" i] {
             display: none !important; opacity: 0 !important; visibility: hidden !important;
         }
     `;
@@ -986,20 +1199,39 @@
     (document.head || document.documentElement).appendChild(profitLineStyle);
 
     // --- 9. LEADERBOARD & PROFIT LOGIC ---
+    let cachedLeaderboardCard = null;
+    let lastLbCardMissAt = 0;
+
     function findLeaderboardCard() {
-        const candidates = [...document.querySelectorAll('div, section')].filter(el => {
-            const t = (el.innerText || '').trim();
-            return (
-                t.length > 0 &&
-                t.length < 350 &&
-                /your\s+position/i.test(t) &&
-                t.includes('$') &&
-                !/leader\s*board/i.test(t)
-            );
-        });
+        if (cachedLeaderboardCard && cachedLeaderboardCard.isConnected) {
+            const cachedTxt = cachedLeaderboardCard.textContent || '';
+            if (/your\s+position/i.test(cachedTxt) && cachedTxt.includes('$')) {
+                return cachedLeaderboardCard;
+            }
+            cachedLeaderboardCard = null;
+        }
+        const now = Date.now();
+        if (now - lastLbCardMissAt < 650) return null;
+        lastLbCardMissAt = now;
+
+        const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+        let tn;
+        const candidates = [];
+        while ((tn = tw.nextNode())) {
+            if (!tn.nodeValue || !/your\s+position/i.test(tn.nodeValue)) continue;
+            let cur = tn.parentElement;
+            for (let d = 0; d < 4 && cur && cur !== document.body; d++) {
+                const t = (cur.textContent || '').trim();
+                if (t.length > 0 && t.length < 350 && t.includes('$') && !/leader\s*board/i.test(t)) {
+                    candidates.push(cur);
+                }
+                cur = cur.parentElement;
+            }
+        }
         if (candidates.length === 0) return null;
-        candidates.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
-        return candidates[0];
+        candidates.sort((a, b) => (a.textContent || '').length - (b.textContent || '').length);
+        cachedLeaderboardCard = candidates[0];
+        return cachedLeaderboardCard;
     }
 
     function updateProfitLine() {
@@ -1082,7 +1314,7 @@
         if (el.classList.contains('qx-custom-user-row')) return false;
         if (card && (card.contains(el) || el.contains(card))) return false;
         if (el.closest('header')) return false;
-        const t = (el.innerText || '').replace(/\s+/g, ' ').trim();
+        const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
         if (!t || t.length > 180 || !t.includes('$')) return false;
         if (/your\s+position|leader\s*board|how\s+does|of\s+the\s+day/i.test(t)) return false;
         return /\$\s*[\d,]+(?:\.\d+)?/.test(t);
@@ -1120,6 +1352,186 @@
         return (refNode.compareDocumentPosition(targetNode) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     }
 
+    const nativeRankTemplates = Object.create(null);
+
+    function captureNativeRankTemplate(row) {
+        if (!row || !row.el || row.el.classList.contains('qx-custom-user-row')) return;
+        const rNum = row.origRank;
+        if (!rNum || rNum < 1 || rNum > 4 || nativeRankTemplates[rNum]) return;
+        const badgeEl = row.rankTextNode?.parentElement;
+        if (!badgeEl) return;
+        const parentEl = (badgeEl.parentElement && badgeEl.parentElement !== row.el &&
+            !badgeEl.parentElement.contains(row.flagRefEl) &&
+            !badgeEl.parentElement.contains(row.nameTextNode?.parentElement))
+            ? badgeEl.parentElement
+            : null;
+        try {
+            const readBoxStyle = (target) => {
+                if (!target) return { hasBg: false, styles: null };
+                const cs = window.getComputedStyle(target);
+                const hasBg = Boolean(
+                    (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
+                    (cs.backgroundImage && cs.backgroundImage !== 'none')
+                );
+                return {
+                    hasBg,
+                    styles: {
+                        backgroundColor: cs.backgroundColor,
+                        backgroundImage: cs.backgroundImage,
+                        color: cs.color,
+                        border: cs.border,
+                        boxShadow: cs.boxShadow,
+                        borderRadius: cs.borderRadius,
+                        width: cs.width,
+                        height: cs.height,
+                        minWidth: cs.minWidth,
+                        minHeight: cs.minHeight,
+                        fontSize: cs.fontSize,
+                        fontWeight: cs.fontWeight,
+                        display: cs.display,
+                        alignItems: cs.alignItems,
+                        justifyContent: cs.justifyContent,
+                        lineHeight: cs.lineHeight
+                    }
+                };
+            };
+
+            const selfBox = readBoxStyle(badgeEl);
+            const parentBox = !selfBox.hasBg ? readBoxStyle(parentEl) : { hasBg: false, styles: null };
+            const activeBox = selfBox.hasBg ? selfBox : (parentBox.hasBg ? parentBox : selfBox);
+
+            const medalMedia = (rNum <= 3 && !activeBox.hasBg && row.flagRefEl)
+                ? [...row.el.querySelectorAll('svg, img')].find(m =>
+                    m !== row.flagRefEl && !m.contains(row.flagRefEl) &&
+                    !m.classList.contains('qx-row-flag-circle') && !m.classList.contains('qx-row-avatar-circle') &&
+                    !isNodeAfter(row.flagRefEl, m)
+                )
+                : null;
+
+            nativeRankTemplates[rNum] = {
+                styles: activeBox.styles,
+                hasBg: activeBox.hasBg,
+                medalHtml: medalMedia ? medalMedia.outerHTML : ''
+            };
+        } catch (e) {}
+    }
+
+    function applyRankBadgeForDisplayRank(row, displayRank) {
+        if (!row || !row.rankTextNode || !row.rankTextNode.parentElement) return;
+        const badgeEl = row.rankTextNode.parentElement;
+        const parentEl = (badgeEl.parentElement && badgeEl.parentElement !== row.el &&
+            !badgeEl.parentElement.contains(row.flagRefEl) &&
+            !badgeEl.parentElement.contains(row.nameTextNode?.parentElement))
+            ? badgeEl.parentElement
+            : null;
+
+        if (row.el.dataset.qxAppliedDisplayRank === String(displayRank) && row.el.dataset.qxAppliedOrigRank === String(row.origRank || '')) {
+            return;
+        }
+        row.el.dataset.qxAppliedDisplayRank = String(displayRank);
+        row.el.dataset.qxAppliedOrigRank = String(row.origRank || '');
+
+        badgeEl.classList.remove('qx-plain-rank-badge', 'qx-rank-medal-1', 'qx-rank-medal-2', 'qx-rank-medal-3', 'qx-no-pseudo');
+        if (parentEl) parentEl.classList.remove('qx-plain-rank-badge', 'qx-no-pseudo');
+
+        const medalProps = [
+            'background', 'background-color', 'background-image', 'color', 'border', 'box-shadow',
+            'border-radius', 'width', 'height', 'min-width', 'min-height', 'font-size', 'font-weight',
+            'display', 'align-items', 'justify-content', 'line-height'
+        ];
+        medalProps.forEach(p => {
+            badgeEl.style.removeProperty(p);
+            if (parentEl) parentEl.style.removeProperty(p);
+        });
+
+        // Reset ONLY medal-specific hidden nodes (never touch original flags/avatars!)
+        row.el.querySelectorAll('[data-qx-medal-hidden="1"]').forEach(media => {
+            media.classList.remove('qx-hide-orig-el');
+            media.removeAttribute('data-qx-medal-hidden');
+        });
+        row.el.querySelectorAll('.qx-injected-medal-media').forEach(m => m.remove());
+
+        if (displayRank >= 4) {
+            badgeEl.classList.add('qx-plain-rank-badge', 'qx-no-pseudo');
+            if (parentEl) {
+                parentEl.classList.add('qx-plain-rank-badge', 'qx-no-pseudo');
+            }
+            if (row.flagRefEl) {
+                row.el.querySelectorAll('svg, img').forEach(media => {
+                    if (
+                        media === row.flagRefEl ||
+                        media.contains(row.flagRefEl) ||
+                        media.classList.contains('qx-row-flag-circle') ||
+                        media.classList.contains('qx-row-avatar-circle') ||
+                        media.dataset.qxFlagHidden === '1'
+                    ) return;
+                    if (!isNodeAfter(row.flagRefEl, media)) {
+                        media.classList.add('qx-hide-orig-el');
+                        media.setAttribute('data-qx-medal-hidden', '1');
+                    }
+                });
+            }
+            return;
+        }
+
+        // displayRank is 1 (Gold), 2 (Silver), or 3 (Bronze)
+        const isShiftedOrCustom = row.el.classList.contains('qx-custom-user-row') || (row.origRank && row.origRank !== displayRank);
+        if (!isShiftedOrCustom) {
+            // Native untouched rank matches its own medal; leave native classes completely intact
+            return;
+        }
+
+        // Shifted row or custom user row: clear any old parent/pseudo medal and apply target displayRank medal
+        badgeEl.classList.add('qx-no-pseudo');
+        if (parentEl) {
+            parentEl.classList.add('qx-no-pseudo');
+            parentEl.style.setProperty('background', 'transparent', 'important');
+            parentEl.style.setProperty('background-image', 'none', 'important');
+            parentEl.style.setProperty('border', 'none', 'important');
+            parentEl.style.setProperty('box-shadow', 'none', 'important');
+        }
+
+        const tpl = nativeRankTemplates[displayRank];
+        if (tpl && tpl.hasBg && tpl.styles) {
+            const st = tpl.styles;
+            if (st.backgroundColor) badgeEl.style.setProperty('background-color', st.backgroundColor, 'important');
+            if (st.backgroundImage) badgeEl.style.setProperty('background-image', st.backgroundImage, 'important');
+            if (st.color) badgeEl.style.setProperty('color', st.color, 'important');
+            if (st.border) badgeEl.style.setProperty('border', st.border, 'important');
+            if (st.boxShadow) badgeEl.style.setProperty('box-shadow', st.boxShadow, 'important');
+            if (st.borderRadius) badgeEl.style.setProperty('border-radius', st.borderRadius, 'important');
+            if (st.width && st.width !== 'auto') badgeEl.style.setProperty('width', st.width, 'important');
+            if (st.height && st.height !== 'auto') badgeEl.style.setProperty('height', st.height, 'important');
+            if (st.minWidth) badgeEl.style.setProperty('min-width', st.minWidth, 'important');
+            if (st.minHeight) badgeEl.style.setProperty('min-height', st.minHeight, 'important');
+            if (st.fontSize) badgeEl.style.setProperty('font-size', st.fontSize, 'important');
+            if (st.fontWeight) badgeEl.style.setProperty('font-weight', st.fontWeight, 'important');
+            if (st.display) badgeEl.style.setProperty('display', st.display, 'important');
+            if (st.alignItems) badgeEl.style.setProperty('align-items', st.alignItems, 'important');
+            if (st.justifyContent) badgeEl.style.setProperty('justify-content', st.justifyContent, 'important');
+            if (st.lineHeight) badgeEl.style.setProperty('line-height', st.lineHeight, 'important');
+        } else if (tpl && tpl.medalHtml && row.flagRefEl) {
+            const existingMedal = [...row.el.querySelectorAll('svg, img')].find(m =>
+                m !== row.flagRefEl && !m.contains(row.flagRefEl) &&
+                !m.classList.contains('qx-row-flag-circle') && !m.classList.contains('qx-row-avatar-circle') &&
+                m.dataset.qxFlagHidden !== '1' && !isNodeAfter(row.flagRefEl, m)
+            );
+            if (existingMedal) {
+                existingMedal.classList.add('qx-hide-orig-el');
+                existingMedal.setAttribute('data-qx-medal-hidden', '1');
+                const wrap = document.createElement('span');
+                wrap.className = 'qx-injected-medal-media';
+                wrap.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;';
+                wrap.innerHTML = tpl.medalHtml;
+                existingMedal.insertAdjacentElement('afterend', wrap);
+            } else {
+                badgeEl.classList.add(`qx-rank-medal-${displayRank}`);
+            }
+        } else {
+            badgeEl.classList.add(`qx-rank-medal-${displayRank}`);
+        }
+    }
+
     function inspectLeaderboardRow(el, fallbackRank) {
         const textNodes = [];
         const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
@@ -1138,7 +1550,7 @@
             const t = node.nodeValue.trim();
             if (!profitTextNode && t.includes('$') && /\$\s*[\d,]+(?:\.\d+)?/.test(t)) {
                 profitTextNode = node;
-            } else if (!rankTextNode && /^\d{1,3}$/.test(t)) {
+            } else if (!rankTextNode && !nameTextNode && /^\d{1,3}$/.test(t)) {
                 const num = parseInt(t, 10);
                 if (num >= 1 && num <= 100) {
                     rankTextNode = node;
@@ -1155,12 +1567,14 @@
         let origRank = el.dataset.qxOrigRank ? parseInt(el.dataset.qxOrigRank, 10) : null;
         if (!origRank || !Number.isFinite(origRank)) {
             origRank = rankTextNode ? parseInt(rankTextNode.nodeValue.trim(), 10) : fallbackRank;
-            el.dataset.qxOrigRank = String(origRank);
+            if (!el.classList.contains('qx-custom-user-row')) {
+                el.dataset.qxOrigRank = String(origRank);
+            }
         }
 
         const allUses = [...el.querySelectorAll('use')];
-        let flagUseEl = allUses.find(u => /flag-/i.test(getUseHref(u))) || null;
-        let flagSvgEl = flagUseEl ? flagUseEl.closest('svg') : el.querySelector('svg[class*="flag-"]');
+        let flagUseEl = allUses.find(u => /flag|#(?:flag[-_]?)?[a-z]{2}(?:$|\?)/i.test(getUseHref(u))) || null;
+        let flagSvgEl = flagUseEl ? flagUseEl.closest('svg') : el.querySelector('svg[class*="flag"]');
 
         if (!flagSvgEl) {
             const rowRect = el.getBoundingClientRect();
@@ -1168,7 +1582,7 @@
             const middleSvgs = [...el.querySelectorAll('svg')].filter(svg => {
                 const r = svg.getBoundingClientRect();
                 if (r.width <= 0) return false;
-                if (rowRect.width > 0 && (r.left - rowRect.left) < 34) return false;
+                if (rowRect.width > 0 && (r.left - rowRect.left) < 32) return false;
                 if (nameRect && nameRect.width > 0 && r.left >= nameRect.left + 4) return false;
                 return true;
             });
@@ -1181,11 +1595,15 @@
         }
 
         const flagImgEl = !flagSvgEl
-            ? [...el.querySelectorAll('img:not(.qx-row-flag-circle):not(.qx-row-avatar-circle)')].find(img =>
-                (img.src || '').includes('flag')
-            ) || null
+            ? [...el.querySelectorAll('img:not(.qx-row-flag-circle):not(.qx-row-avatar-circle)')].find(img => {
+                const s = (img.src || '').toLowerCase();
+                return s.includes('flag') || s.includes('countr') || /\/[a-z]{2}\.(?:svg|png|webp)(?:$|\?)/.test(s);
+            }) || null
             : null;
-        const flagRefEl = flagSvgEl || flagImgEl || null;
+        const flagCssEl = (!flagSvgEl && !flagImgEl)
+            ? el.querySelector('[class*="flag-"], [class*="flag_"]')
+            : null;
+        const flagRefEl = flagSvgEl || flagImgEl || flagCssEl || null;
 
         return {
             el,
@@ -1198,40 +1616,6 @@
             origRank,
             amount
         };
-    }
-
-    function toggleRowMedalPlainMode(row, makePlain) {
-        if (!row || !row.rankTextNode || !row.rankTextNode.parentElement) return;
-        const badgeEl = row.rankTextNode.parentElement;
-        const parentEl = badgeEl.parentElement && badgeEl.parentElement !== row.el ? badgeEl.parentElement : null;
-
-        if (makePlain) {
-            badgeEl.classList.add('qx-plain-rank-badge');
-            if (parentEl && parentEl.children.length <= 2 && !parentEl.contains(row.flagRefEl)) {
-                parentEl.classList.add('qx-plain-rank-badge');
-            }
-            if (row.flagRefEl) {
-                row.el.querySelectorAll('svg, img').forEach(media => {
-                    if (
-                        media === row.flagRefEl ||
-                        media.contains(row.flagRefEl) ||
-                        media.classList.contains('qx-row-flag-circle') ||
-                        media.classList.contains('qx-row-avatar-circle')
-                    ) return;
-                    if (!isNodeAfter(row.flagRefEl, media)) {
-                        media.classList.add('qx-hide-orig-el');
-                    }
-                });
-            }
-        } else {
-            badgeEl.classList.remove('qx-plain-rank-badge');
-            if (parentEl) parentEl.classList.remove('qx-plain-rank-badge');
-            row.el.querySelectorAll('.qx-hide-orig-el').forEach(media => {
-                if (!media.classList.contains('qx-row-flag-circle') && !media.classList.contains('qx-row-avatar-circle')) {
-                    media.classList.remove('qx-hide-orig-el');
-                }
-            });
-        }
     }
 
     function updateTopCardFlag(card, nameEl, countryCode) {
@@ -1259,10 +1643,24 @@
             }) || null;
         }
 
-        // CRITICAL FIX: If Quotex's native top card flag is ALREADY the target country (e.g. 'bd'),
-        // leave Quotex's native SVG completely untouched! Exact native size, exact color, zero white-circle risk.
+        // Measure native flag box size BEFORE hiding it (18px mobile / 20px desktop matching Pic 2)
+        let nativeSize = parseInt(card.dataset.qxNativeFlagSize || '0', 10);
+        if (!nativeSize && anchorTarget) {
+            const rect = anchorTarget.getBoundingClientRect();
+            const measured = Math.round(Math.min(rect.width || 0, rect.height || 0));
+            if (measured >= 14 && measured <= 24) {
+                nativeSize = measured;
+                card.dataset.qxNativeFlagSize = String(measured);
+            }
+        }
+        if (!nativeSize) nativeSize = isDesktopHeaderMode() ? 20 : 18;
+
+        const flagUrl = getFlagImageSrc(targetCode);
+
+        // For non-'bd' matches where native SVG matches country cleanly, leave native SVG untouched;
+        // for 'bd' (or swapped countries), always render guaranteed CSP-safe circular BD_QUOTEX_EXACT_SVG so it never turns white!
         const nativeCode = detectFlagCodeFromEl(anchorTarget);
-        if (anchorTarget && nativeCode === targetCode) {
+        if (anchorTarget && targetCode !== 'bd' && nativeCode === targetCode) {
             anchorTarget.classList.remove('qx-hide-orig-el');
             anchorTarget.style.removeProperty('display');
             anchorTarget.style.removeProperty('visibility');
@@ -1274,26 +1672,15 @@
             return;
         }
 
-        // Measure native flag box size BEFORE hiding it (18px mobile / 20px desktop matching Pic 2)
-        let nativeSize = parseInt(card.dataset.qxNativeFlagSize || '0', 10);
-        if (!nativeSize && anchorTarget) {
-            const rect = anchorTarget.getBoundingClientRect();
-            const measured = Math.round(Math.min(rect.width || 0, rect.height || 0));
-            if (measured >= 16 && measured <= 22) {
-                nativeSize = measured;
-                card.dataset.qxNativeFlagSize = String(measured);
-            }
-        }
-        if (!nativeSize) nativeSize = window.innerWidth < 768 ? 18 : 20;
-
-        const flagUrl = getFlagImageSrc(targetCode);
-
         if (anchorTarget && anchorTarget.parentNode) {
             anchorTarget.classList.add('qx-hide-orig-el');
             if (anchorTarget.parentElement) {
                 anchorTarget.parentElement.classList.add('qx-flag-host-clean');
             }
-            let cardFlagImg = card.querySelector('.qx-card-flag-circle');
+            const existingFlags = [...card.querySelectorAll('.qx-card-flag-circle')];
+            let cardFlagImg = existingFlags[0] || null;
+            for (let i = 1; i < existingFlags.length; i++) existingFlags[i].remove();
+
             if (!cardFlagImg) {
                 cardFlagImg = document.createElement('img');
                 cardFlagImg.className = 'qx-card-flag-circle';
@@ -1302,6 +1689,9 @@
                 cardFlagImg.src = flagUrl;
                 anchorTarget.parentNode.insertBefore(cardFlagImg, anchorTarget);
             } else {
+                if (cardFlagImg.parentNode !== anchorTarget.parentNode || cardFlagImg.nextElementSibling !== anchorTarget) {
+                    anchorTarget.parentNode.insertBefore(cardFlagImg, anchorTarget);
+                }
                 if (cardFlagImg.src !== flagUrl) cardFlagImg.src = flagUrl;
                 cardFlagImg.dataset.qxFlagCode = targetCode;
                 cardFlagImg.classList.remove('qx-hide-orig-el');
@@ -1359,12 +1749,18 @@
             if (customRow) customRow.remove();
             customRow = templateRow.el.cloneNode(true);
             customRow.classList.add('qx-custom-user-row');
-            customRow.removeAttribute('data-qx-orig-rank');
+            customRow.dataset.qxOrigRank = String(targetRank);
             customRow.dataset.qxTemplateMode = desiredMode;
+            delete customRow.dataset.qxAppliedDisplayRank;
+            delete customRow.dataset.qxAppliedOrigRank;
+            customRow.querySelectorAll('[data-qx-applied-display-rank]').forEach(el => {
+                delete el.dataset.qxAppliedDisplayRank;
+            });
         }
 
         const parsed = inspectLeaderboardRow(customRow, targetRank);
         if (parsed) {
+            parsed.origRank = targetRank;
             if (parsed.rankTextNode && parsed.rankTextNode.nodeValue.trim() !== String(targetRank)) {
                 parsed.rankTextNode.nodeValue = String(targetRank);
             }
@@ -1380,19 +1776,23 @@
                 }
             }
 
+            // Apply Gold / Silver / Bronze / Plain badge BEFORE/INDEPENDENTLY of flag overlays
+            applyRankBadgeForDisplayRank(parsed, targetRank);
+
             if (parsed.flagRefEl) {
                 let rowFlagSize = parseInt(customRow.dataset.qxRowFlagSize || '0', 10);
                 if (!rowFlagSize) {
                     const rr = parsed.flagRefEl.getBoundingClientRect();
                     const rm = Math.round(Math.min(rr.width || 0, rr.height || 0));
-                    if (rm >= 16 && rm <= 22) {
+                    if (rm >= 14 && rm <= 24) {
                         rowFlagSize = rm;
                         customRow.dataset.qxRowFlagSize = String(rm);
                     }
                 }
-                if (!rowFlagSize) rowFlagSize = window.innerWidth < 768 ? 18 : 20;
+                if (!rowFlagSize) rowFlagSize = isDesktopHeaderMode() ? 20 : 18;
 
                 parsed.flagRefEl.classList.add('qx-hide-orig-el');
+                parsed.flagRefEl.setAttribute('data-qx-flag-hidden', '1');
                 if (parsed.flagRefEl.parentElement) {
                     parsed.flagRefEl.parentElement.classList.add('qx-flag-host-clean');
                 }
@@ -1421,6 +1821,22 @@
                         }
                     };
                 }
+            } else if (parsed.nameTextNode && parsed.nameTextNode.parentElement) {
+                const rowFlagSize = isDesktopHeaderMode() ? 20 : 18;
+                let flagOverlay = customRow.querySelector('.qx-row-flag-circle');
+                if (!flagOverlay) {
+                    flagOverlay = document.createElement('img');
+                    flagOverlay.className = 'qx-row-flag-circle';
+                    flagOverlay.alt = targetCode.toUpperCase();
+                    flagOverlay.dataset.qxFlagCode = targetCode;
+                    flagOverlay.src = flagSrc;
+                    parsed.nameTextNode.parentElement.insertBefore(flagOverlay, parsed.nameTextNode);
+                } else if (flagOverlay.src !== flagSrc) {
+                    flagOverlay.src = flagSrc;
+                }
+                flagOverlay.style.setProperty('width', `${rowFlagSize}px`, 'important');
+                flagOverlay.style.setProperty('height', `${rowFlagSize}px`, 'important');
+                flagOverlay.style.setProperty('margin-right', '6px', 'important');
             }
 
             const refFlag = customRow.querySelector('.qx-row-flag-circle') || parsed.flagRefEl;
@@ -1433,13 +1849,17 @@
 
                 const afterImg = mediaAfterFlag.find(m => m.tagName === 'IMG') || null;
                 mediaAfterFlag.forEach(m => {
-                    if (m !== afterImg) m.classList.add('qx-hide-orig-el');
+                    if (m !== afterImg) {
+                        m.classList.add('qx-hide-orig-el');
+                        m.setAttribute('data-qx-flag-hidden', '1');
+                    }
                 });
 
                 if (afterImg) {
                     const existingOverlay = customRow.querySelector('.qx-row-avatar-circle');
                     if (existingOverlay) existingOverlay.remove();
                     afterImg.classList.remove('qx-hide-orig-el');
+                    afterImg.removeAttribute('data-qx-flag-hidden');
                     if (afterImg.src !== userAvatar) afterImg.src = userAvatar;
                 } else {
                     const anchorMedia = mediaAfterFlag[0] || refFlag;
@@ -1459,8 +1879,6 @@
                     }
                 }
             }
-
-            toggleRowMedalPlainMode(parsed, targetRank >= 4);
         }
 
         customRow.style.setProperty('background-color', 'rgba(255, 255, 255, 0.06)', 'important');
@@ -1490,6 +1908,7 @@
         rowEls.forEach((el, idx) => {
             const info = inspectLeaderboardRow(el, idx + 1);
             if (info && info.origRank >= 1 && info.origRank <= 999) {
+                captureNativeRankTemplate(info);
                 rows.push(info);
             }
         });
@@ -1501,7 +1920,7 @@
                 if (r.rankTextNode && r.rankTextNode.nodeValue.trim() !== String(r.origRank)) {
                     r.rankTextNode.nodeValue = String(r.origRank);
                 }
-                toggleRowMedalPlainMode(r, false);
+                applyRankBadgeForDisplayRank(r, r.origRank);
             });
         };
 
@@ -1536,14 +1955,15 @@
         setLeaderboardPosition(card, positionText);
 
         if (actualRank >= 1 && actualRank <= 20) {
+            // Clone/update custom user row BEFORE mutating/shifting existing top-3 medal styles
+            buildOrUpdateCustomUserRow(container, rows, actualRank, customName, formattedProfit, isLoss, countryCode);
             rows.forEach(r => {
                 const shiftedRank = r.origRank >= actualRank ? r.origRank + 1 : r.origRank;
                 if (r.rankTextNode && r.rankTextNode.nodeValue.trim() !== String(shiftedRank)) {
                     r.rankTextNode.nodeValue = String(shiftedRank);
                 }
-                toggleRowMedalPlainMode(r, r.origRank <= 3 && shiftedRank >= 4);
+                applyRankBadgeForDisplayRank(r, shiftedRank);
             });
-            buildOrUpdateCustomUserRow(container, rows, actualRank, customName, formattedProfit, isLoss, countryCode);
         } else {
             clearCustomUserRow();
         }
@@ -1651,7 +2071,7 @@
                 }
             }
 
-            const cardBox = profitEl.parentElement?.parentElement;
+            const cardBox = profitEl.closest('div')?.parentElement?.parentElement || profitEl.parentElement?.parentElement;
             if (cardBox) {
                 const svgs = [...cardBox.querySelectorAll('svg')].filter(svg => {
                     return !svg.classList.contains('icon-eye') && !svg.closest('.Wo6tF');
@@ -1807,13 +2227,15 @@
         while ((node = walker.nextNode())) {
             const t = (node.nodeValue || '').trim();
             if (/^(live|demo)\s+account$/i.test(t) && node.parentElement) {
-                labelNodes.push(node);
+                const row = findSingleAccountRow(node);
+                if (row && /\$/.test(row.textContent || '')) {
+                    labelNodes.push({ textNode: node, row });
+                }
             }
         }
 
         if (labelNodes.length >= 2) {
-            const rows = labelNodes.map((textNode, idx) => {
-                const row = findSingleAccountRow(textNode);
+            const rows = labelNodes.map(({ textNode, row }, idx) => {
                 const rowText = row ? (row.textContent || '') : '';
                 const hasDailyLimit = /daily limit|set limit/i.test(rowText);
                 const hasEditOrRefresh = Boolean(
@@ -1924,12 +2346,20 @@
         });
     }
 
+    let lastBalancesUiScanAt = 0;
     function fixBalancesAndUI() {
+        const now = Date.now();
+        if (now - lastBalancesUiScanAt < 450) return;
+        lastBalancesUiScanAt = now;
+
         const balNum = getBalance();
         if (balNum === null) return;
         const mainBalance = formatUsd(balNum);
 
-        document.querySelectorAll('div, span').forEach(el => {
+        const scopeRoot = document.querySelector('.grOBD, .p0Ijl, [data-qx-account="live"]')?.parentElement || null;
+        if (!scopeRoot) return;
+
+        scopeRoot.querySelectorAll('div, span').forEach(el => {
             if (el.closest('[data-qx-account="demo"]')) return;
             if (el.textContent && el.textContent.trim() === 'The daily limit is not set') {
                 const parent = el.parentElement;
@@ -1957,18 +2387,29 @@
             .replace(/"/g, '&quot;');
     }
 
+    let cachedTxHeaderRow = null;
+    let lastTxScanAt = 0;
+
     function renderFakePaymentsHistory() {
         if (!panelConfig.transactions || panelConfig.transactions.length === 0) return;
 
-        const headerCandidates = [...document.querySelectorAll('div, tr, thead')].filter(el => {
-            if (el.closest('.qx-fake-tx-container')) return false;
-            const t = (el.innerText || '').trim();
-            return t.includes('Transaction ID') && t.includes('Amount') && t.length < 100;
-        });
+        let headerRow = cachedTxHeaderRow && cachedTxHeaderRow.isConnected ? cachedTxHeaderRow : null;
+        if (!headerRow) {
+            const now = Date.now();
+            if (now - lastTxScanAt < 850) return;
+            lastTxScanAt = now;
 
-        if (headerCandidates.length === 0) return;
-        headerCandidates.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
-        const headerRow = headerCandidates[0];
+            const headerCandidates = [...document.querySelectorAll('div, tr, thead')].filter(el => {
+                if (el.closest('.qx-fake-tx-container')) return false;
+                const t = (el.textContent || '').trim();
+                return t.length < 100 && t.includes('Transaction ID') && t.includes('Amount');
+            });
+
+            if (headerCandidates.length === 0) return;
+            headerCandidates.sort((a, b) => (a.textContent || '').length - (b.textContent || '').length);
+            headerRow = headerCandidates[0];
+            cachedTxHeaderRow = headerRow;
+        }
         const tableContainer = headerRow.parentElement;
         if (!tableContainer) return;
 
@@ -2013,44 +2454,81 @@
     }
 
     // --- 12. AGGRESSIVE LIVE GUARD & ZERO-FLICKER OBSERVER ---
+    let lastGuardTextWalkAt = 0;
     function guardLive() {
         if (window.__qxExtPaused) return;
         cleanUrl();
         cleanTitle();
         fixAccountLabels();
 
-        const desiredHeaderLabel = getDesiredHeaderLabel();
-        const isDesktopView = typeof window !== 'undefined' && window.innerWidth >= 768;
+        const triggerSr = document.querySelector('qx-usermenu-trigger')?.shadowRoot || window.__qxUsermenuShadow || null;
+        const isDesktopView = isDesktopHeaderMode(triggerSr);
+        const desiredHeaderLabel = isDesktopView ? 'LIVE ACCOUNT' : 'LIVE';
 
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-        let node;
-        while ((node = walker.nextNode())) {
-            const txt = node.nodeValue;
-            if (!txt) continue;
-            const parent = node.parentElement;
-            if (parent && parent.closest('[data-qx-account="demo"], .qx-fake-tx-container')) {
-                continue;
-            }
-            if (parent && parent.closest('qx-usermenu-trigger')) {
-                const tTrim = txt.trim();
-                if (/^(?:demo|live)(?:\s+account)?$/i.test(tTrim)) {
-                    if (tTrim !== desiredHeaderLabel) node.nodeValue = desiredHeaderLabel;
-                    parent.style.setProperty('color', '#0faf59', 'important');
-                    parent.style.setProperty('font-size', '10px', 'important');
-                    parent.style.setProperty('font-weight', '600', 'important');
-                    parent.style.setProperty('line-height', '1.1', 'important');
+        const now = Date.now();
+        if (now - lastGuardTextWalkAt >= 600) {
+            lastGuardTextWalkAt = now;
+            // Hide any SVG <text>/<tspan> background DEMO watermarks
+            document.querySelectorAll('svg text, svg tspan').forEach(svgTxt => {
+                if (svgTxt.classList.contains('qx-demo-watermark-hidden')) return;
+                const raw = (svgTxt.textContent || '').replace(/\s+/g, '').trim();
+                if (/^demo$/i.test(raw)) {
+                    svgTxt.classList.add('qx-demo-watermark-hidden');
+                    const parentSvg = svgTxt.closest('svg');
+                    if (parentSvg && /^demo$/i.test((parentSvg.textContent || '').replace(/\s+/g, '').trim())) {
+                        parentSvg.classList.add('qx-demo-watermark-hidden');
+                    }
                 }
-                continue;
-            }
-            if (/demo\s+account/i.test(txt)) continue;
+            });
 
-            if (/demo-trade|demo trading|\bdemo\b/i.test(txt)) {
-                const updated = txt
-                    .replace(/demo-trade/gi, 'trade')
-                    .replace(/Demo trading/gi, 'Live trading')
-                    .replace(/\bDEMO\b/gi, 'LIVE');
-                if (updated !== txt) {
-                    node.nodeValue = updated;
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+            let node;
+            while ((node = walker.nextNode())) {
+                const txt = node.nodeValue;
+                if (!txt || (!txt.includes('demo') && !txt.includes('Demo') && !txt.includes('DEMO'))) continue;
+                const parent = node.parentElement;
+                if (parent && parent.closest('[data-qx-account="demo"], .qx-fake-tx-container, #settingsPopup')) {
+                    continue;
+                }
+                if (parent && parent.closest('qx-usermenu-trigger')) {
+                    const tTrim = txt.trim();
+                    if (/^(?:demo|live)(?:\s+account)?$/i.test(tTrim)) {
+                        if (tTrim !== desiredHeaderLabel) node.nodeValue = desiredHeaderLabel;
+                        if (parent.style.getPropertyValue('font-size') !== '10px') {
+                            parent.style.setProperty('color', '#0faf59', 'important');
+                            parent.style.setProperty('font-size', '10px', 'important');
+                            parent.style.setProperty('font-weight', '600', 'important');
+                            parent.style.setProperty('line-height', '1.1', 'important');
+                        }
+                    }
+                    continue;
+                }
+                if (/demo\s+account/i.test(txt)) continue;
+
+                // Hide background DOM DEMO watermark nodes cleanly instead of converting them into "LIVE"
+                if (parent && !parent.closest('.grOBD, .p0Ijl, [role="menu"], [role="listbox"], a, button, label, input')) {
+                    const compact = txt.replace(/\s+/g, '').trim();
+                    if (/^demo$/i.test(compact)) {
+                        try {
+                            const cs = window.getComputedStyle(parent);
+                            const fs = parseFloat(cs.fontSize || '0');
+                            const op = parseFloat(cs.opacity || '1');
+                            if (cs.pointerEvents === 'none' || fs >= 24 || op < 0.45 || cs.position === 'absolute' || cs.position === 'fixed') {
+                                parent.classList.add('qx-demo-watermark-hidden');
+                                continue;
+                            }
+                        } catch (e) {}
+                    }
+                }
+
+                if (/demo-trade|demo trading|\bdemo\b/i.test(txt)) {
+                    const updated = txt
+                        .replace(/demo-trade/gi, 'trade')
+                        .replace(/Demo trading/gi, 'Live trading')
+                        .replace(/\bDEMO\b/gi, 'LIVE');
+                    if (updated !== txt) {
+                        node.nodeValue = updated;
+                    }
                 }
             }
         }
@@ -2062,8 +2540,8 @@
                 attachShadowObserver(sr);
             }
             const rawBalanceText = sr
-                ? (sr.querySelector('.balance')?.textContent || trigger.innerText)
-                : trigger.innerText;
+                ? (sr.querySelector('.balance')?.textContent || trigger.textContent)
+                : trigger.textContent;
             const match = (rawBalanceText || '').match(/\$([\d,]+\.?\d*)/);
             const balanceNum = match ? parseFloat(match[1].replace(/,/g, '')) : (getBalance() || 0);
             const currentIconId = getLevel(balanceNum);
@@ -2076,9 +2554,18 @@
             if (sr) {
                 const currentIcon = sr.querySelector('svg.icon, svg:first-of-type');
                 if (currentIcon) {
-                    const useTag = currentIcon.querySelector('use');
-                    if (!useTag || !useTag.getAttribute('href')?.includes(currentIconId)) {
+                    currentIcon.classList.remove('icon-academic', 'icon-profile-level-standart', 'icon-profile-level-pro', 'icon-profile-level-vip');
+                    currentIcon.classList.add(currentIconId);
+                    const targetHref = `/profile/images/spritemap.svg#${currentIconId}`;
+                    let useTag = currentIcon.querySelector('use');
+                    if (!useTag) {
                         currentIcon.outerHTML = iconSvgHtml;
+                    } else {
+                        const curHref = getUseHref(useTag);
+                        if (!curHref.includes(currentIconId)) {
+                            useTag.setAttribute('href', targetHref);
+                            useTag.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', targetHref);
+                        }
                     }
                 } else {
                     const rootDiv = sr.querySelector('.root');
@@ -2097,8 +2584,8 @@
                     <style>
                         :host { display: block; }
                         .root { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-                        .text { display: flex; flex-direction: ${isDesktopView ? 'column' : 'row'}; align-items: ${isDesktopView ? 'flex-start' : 'center'}; gap: ${isDesktopView ? '2px' : '6px'}; }
-                        .name { color: #0faf59 !important; font-weight: 600 !important; font-size: 10px !important; line-height: 1.1 !important; letter-spacing: 0.02em !important; text-transform: uppercase !important; white-space: nowrap !important; }
+                        .text { display: flex; flex-direction: ${isDesktopView ? 'column' : 'row'}; align-items: ${isDesktopView ? 'flex-start' : 'center'}; gap: ${isDesktopView ? '2px' : '6px'}; overflow: visible !important; max-width: none !important; }
+                        .name { color: #0faf59 !important; font-weight: 600 !important; font-size: 10px !important; line-height: 1.1 !important; letter-spacing: 0.02em !important; text-transform: uppercase !important; white-space: nowrap !important; overflow: visible !important; max-width: none !important; }
                         .balance { color: #ffffff !important; font-size: 14px !important; font-weight: 700 !important; line-height: 1.1 !important; }
                         .icon { width: 16px; height: 16px; }
                     </style>
@@ -2120,8 +2607,8 @@
             }
         }
 
-        document.querySelectorAll('qx-usermenu-trigger, .v2KPX, [class*="account"], div[class*="dropdown"], div[class*="menu"]').forEach(el => {
-            if (!el.classList.contains('qx-ready')) el.classList.add('qx-ready');
+        document.querySelectorAll('qx-usermenu-trigger:not(.qx-ready), .v2KPX:not(.qx-ready)').forEach(el => {
+            el.classList.add('qx-ready');
         });
     }
 
@@ -2156,10 +2643,16 @@
         }
         if (detail.startingCapital !== undefined || detail.leaderboardBalance !== undefined) {
             const sc = detail.startingCapital ?? detail.leaderboardBalance;
-            if (sc !== null && sc !== undefined && sc !== '') {
-                panelConfig.startingCapital = String(sc);
-                window.qxCustomStartingCapital = String(sc);
-                LB_MEM_STATE.startingCapital = String(sc);
+            if (sc !== null && sc !== undefined && String(sc).trim() !== '' && !isNaN(parseFloat(sc))) {
+                panelConfig.startingCapital = String(sc).trim();
+                window.qxCustomStartingCapital = String(sc).trim();
+                LB_MEM_STATE.startingCapital = String(sc).trim();
+            } else {
+                const curBal = getBalance();
+                const fallback = curBal !== null ? String(curBal) : '0';
+                panelConfig.startingCapital = fallback;
+                window.qxCustomStartingCapital = fallback;
+                LB_MEM_STATE.startingCapital = null;
             }
         }
         if (detail.customAvatar !== undefined || detail.profilePhotoUrl !== undefined) {
@@ -2233,20 +2726,39 @@
         updateProfitLine();
         renderFakePaymentsHistory();
         cleanTitle();
-    }, 100);
-
-    window.qxProfitLine = setInterval(() => {
-        if (!window.__qxExtPaused && document.body) updateProfitLine();
-    }, 100);
+    }, 350);
 
     let qxScheduled = false;
-    window.qxLiveObserver = new MutationObserver(() => {
+    let qxLastObserverRun = 0;
+    let qxObserverTimer = null;
+    window.qxLiveObserver = new MutationObserver((mutations) => {
         if (window.__qxExtPaused || qxScheduled || !document.body) return;
-        qxScheduled = true;
-        queueMicrotask(() => {
-            qxScheduled = false;
-            fix();
-        });
+        let hasRelevant = false;
+        for (let i = 0; i < mutations.length; i++) {
+            const t = mutations[i].target;
+            const el = t && t.nodeType === 1 ? t : t?.parentElement;
+            if (!el) continue;
+            if (el.closest?.('#settingsPopup, .qx-profit-line, .qx-fake-tx-container, .qx-custom-user-row')) continue;
+            hasRelevant = true;
+            break;
+        }
+        if (!hasRelevant) return;
+
+        const elapsed = Date.now() - qxLastObserverRun;
+        if (elapsed >= 240) {
+            qxScheduled = true;
+            requestAnimationFrame(() => {
+                qxScheduled = false;
+                qxLastObserverRun = Date.now();
+                fix();
+            });
+        } else if (!qxObserverTimer) {
+            qxObserverTimer = setTimeout(() => {
+                qxObserverTimer = null;
+                qxLastObserverRun = Date.now();
+                fix();
+            }, 240 - elapsed);
+        }
     });
 
     if (document.body) {
@@ -2258,5 +2770,5 @@
         });
     }
 
-    console.log('0X Premium Full Suite v2.9 Active (Exact Quotex BD Flag + Memory Leaderboard + Strict Live Lock)!');
+    console.log('0X Premium Full Suite v3.6 Active (PC & Phone A-to-Z Fix: Flags + Gold/Silver/Bronze Medals + LIVE ACCOUNT + Anti-DEMO)!');
 })();
