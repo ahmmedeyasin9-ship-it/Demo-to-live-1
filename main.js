@@ -47,6 +47,17 @@
                 delete el.dataset.qxOrigMedalHtml;
                 delete el.dataset.qxOrigMedalClass;
             });
+            document.querySelectorAll('[data-qx-orig-flag-inner-html]').forEach(s => {
+                s.innerHTML = s.dataset.qxOrigFlagInnerHtml || '';
+                if (s.dataset.qxOrigFlagViewbox !== undefined) {
+                    if (s.dataset.qxOrigFlagViewbox) s.setAttribute('viewBox', s.dataset.qxOrigFlagViewbox);
+                    else s.removeAttribute('viewBox');
+                }
+                delete s.dataset.qxOrigFlagInnerHtml;
+                delete s.dataset.qxOrigFlagViewbox;
+                s.removeAttribute('data-qx-fallback-flag');
+                s.removeAttribute('data-qx-flag-code');
+            });
             document.querySelectorAll('[data-qx-orig-flag-href]').forEach(u => {
                 const origHref = u.dataset.qxOrigFlagHref || '';
                 if (origHref) {
@@ -70,8 +81,9 @@
                 el.style.removeProperty('color');
             });
             const trig = document.querySelector('qx-usermenu-trigger');
-            const sr = trig && (trig.shadowRoot || trig.__zeroxShadowRoot || window.__qxUsermenuShadow);
+            const sr = (trig && (trig.shadowRoot || trig.__zeroxShadowRoot)) || window.__qxUsermenuShadow || (typeof unsafeWindow !== 'undefined' ? unsafeWindow.__qxUsermenuShadow : null);
             if (sr) {
+                sr.__qxShadowObserved = false;
                 sr.querySelector('#qx-shadow-anti-demo')?.remove();
                 sr.querySelectorAll('.root, .text, .name, .balance, [data-qx-shadow-bal="1"]').forEach(el => {
                     el.removeAttribute('data-qx-shadow-bal');
@@ -590,27 +602,30 @@
     }
 
     let lastShadowCaptureProbeAt = 0;
-    let shadowCaptureProbeCount = 0;
     function captureClosedShadowFromNode(el) {
         if (window.__qxUsermenuShadow && window.__qxUsermenuShadow.__qxShadowObserved) return;
-        if (!el || el.nodeType !== 1) return;
-        const now = Date.now();
-        if (el.localName !== 'qx-usermenu-trigger') {
-            if (shadowCaptureProbeCount > 24 && now - lastShadowCaptureProbeAt < 500) return;
-            if (now - lastShadowCaptureProbeAt < 120) return;
-        }
-        lastShadowCaptureProbeAt = now;
-        shadowCaptureProbeCount++;
+        if (!el) return;
         try {
+            if (el.nodeType === 11 && el.host && el.host.localName === 'qx-usermenu-trigger') {
+                el.host.__zeroxShadowRoot = el;
+                window.__qxUsermenuShadow = el;
+                attachShadowObserver(el);
+                return;
+            }
+            if (el.nodeType !== 1) return;
             const root = typeof el.getRootNode === 'function' ? el.getRootNode() : null;
             if (root && root.nodeType === 11 && root.host) {
                 root.host.__zeroxShadowRoot = root;
                 if (root.host.localName === 'qx-usermenu-trigger') {
                     window.__qxUsermenuShadow = root;
-                    if (!root.__qxShadowObserved) {
-                        queueMicrotask(() => attachShadowObserver(root));
-                    }
+                    attachShadowObserver(root);
+                    return;
                 }
+            }
+            if (el.localName !== 'qx-usermenu-trigger') {
+                const now = Date.now();
+                if (now - lastShadowCaptureProbeAt < 25) return;
+                lastShadowCaptureProbeAt = now;
             }
         } catch (e) {}
     }
@@ -651,7 +666,7 @@
                 svg.icon-academic, svg[class*="academic" i], use[href*="icon-academic"], use[xlink\\:href*="icon-academic"], svg[data-qx-level-hidden="1"] {
                     display: none !important; width: 0 !important; height: 0 !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
                 }
-                svg[data-qx-level-active="1"] {
+                svg[data-qx-level-active="1"], :host .root svg.icon:not(.icon-academic):not([data-qx-level-hidden="1"]), .root svg.icon:not(.icon-academic):not([data-qx-level-hidden="1"]) {
                     display: inline-block !important; visibility: visible !important; opacity: 1 !important;
                     width: ${desktopHdr ? '16px' : '15px'} !important; height: ${desktopHdr ? '16px' : '15px'} !important;
                     margin: 0 !important; flex-shrink: 0 !important;
@@ -673,7 +688,7 @@
                     white-space: nowrap !important; letter-spacing: 0.03em !important;
                     margin: 0 !important;
                 }
-                :host .root .text .balance, .root .text .balance, :host .text .balance, .text .balance, .balance, [data-qx-shadow-bal="1"] {
+                :host .root .text .balance, .root .text .balance, :host .text .balance, .text .balance, :host .root .balance, :host .root .balance *, .root .balance, .root .balance *, .balance, .balance *, [data-qx-shadow-bal="1"] {
                     font-size: ${desktopHdr ? '13px' : '12.5px'} !important;
                     font-weight: 600 !important;
                     line-height: 1.15 !important;
@@ -688,8 +703,9 @@
                 st.id = 'qx-shadow-anti-demo';
                 st.textContent = desiredStyle;
                 shadow.appendChild(st);
-            } else if (st.textContent !== desiredStyle) {
-                st.textContent = desiredStyle;
+            } else {
+                if (st.textContent !== desiredStyle) st.textContent = desiredStyle;
+                if (shadow.lastElementChild !== st) shadow.appendChild(st);
             }
 
             let balEl = shadow.querySelector('.balance, .text .balance, [class*="balance"]');
@@ -819,11 +835,11 @@
         try {
             let pending = false;
             const obs = new MutationObserver(() => {
-                if (pending || __qxShadowSanitizing) return;
+                if (window.__qxExtPaused || pending || __qxShadowSanitizing) return;
                 pending = true;
                 queueMicrotask(() => {
                     try {
-                        sanitizeShadowRootNow(shadow);
+                        if (!window.__qxExtPaused) sanitizeShadowRootNow(shadow);
                         try { obs.takeRecords(); } catch (e) {}
                     } finally {
                         pending = false;
@@ -840,6 +856,9 @@
 
     (function earlyShadowPatch() {
         try {
+            window.__qxOnUsermenuShadowCaptured = function (sr) {
+                if (sr && !window.__qxExtPaused) attachShadowObserver(sr);
+            };
             if (typeof Element !== 'undefined' && !Element.prototype.__zeroxOrigAttach) {
                 Element.prototype.__zeroxOrigAttach = Element.prototype.attachShadow;
                 Element.prototype.attachShadow = function (init) {
@@ -847,10 +866,47 @@
                     this.__zeroxShadowRoot = shadow;
                     if (this.localName === 'qx-usermenu-trigger') {
                         window.__qxUsermenuShadow = shadow;
+                        attachShadowObserver(shadow);
                     }
-                    queueMicrotask(() => attachShadowObserver(shadow));
                     return shadow;
                 };
+            }
+            if (typeof Node !== 'undefined' && Node.prototype && !Node.prototype.__zeroxServerShadowInsertHooked) {
+                Node.prototype.__zeroxServerShadowInsertHooked = true;
+                const origApp = Node.prototype.appendChild;
+                if (typeof origApp === 'function') {
+                    Node.prototype.appendChild = function () {
+                        const r = origApp.apply(this, arguments);
+                        if (this && this.nodeType === 11 && this.host && this.host.localName === 'qx-usermenu-trigger') {
+                            this.host.__zeroxShadowRoot = this;
+                            window.__qxUsermenuShadow = this;
+                            if (!window.__qxExtPaused && !this.__qxShadowObserved) attachShadowObserver(this);
+                        }
+                        return r;
+                    };
+                }
+                const origIns = Node.prototype.insertBefore;
+                if (typeof origIns === 'function') {
+                    Node.prototype.insertBefore = function () {
+                        const r = origIns.apply(this, arguments);
+                        if (this && this.nodeType === 11 && this.host && this.host.localName === 'qx-usermenu-trigger') {
+                            this.host.__zeroxShadowRoot = this;
+                            window.__qxUsermenuShadow = this;
+                            if (!window.__qxExtPaused && !this.__qxShadowObserved) attachShadowObserver(this);
+                        }
+                        return r;
+                    };
+                }
+            }
+            const existingSr =
+                (typeof window.__qxEnsureUsermenuShadow === 'function' ? window.__qxEnsureUsermenuShadow() : null) ||
+                window.__qxUsermenuShadow ||
+                document.querySelector('qx-usermenu-trigger')?.shadowRoot ||
+                document.querySelector('qx-usermenu-trigger')?.__zeroxShadowRoot ||
+                null;
+            if (existingSr) {
+                window.__qxUsermenuShadow = existingSr;
+                attachShadowObserver(existingSr);
             }
         } catch (e) {}
     })();
@@ -1143,7 +1199,7 @@
 
             function isSvgWatermarkSrc(src) {
                 if (typeof src !== 'string' || !src.includes('data:image/svg+xml')) return false;
-                if (src.includes('qx-') || src.includes('#006a4e') || src.includes('#FF9933')) return false;
+                if (src.includes('qx-') || src.includes('#006a4e') || src.includes('#476d2c') || src.includes('#FF9933')) return false;
                 let decoded = src;
                 try {
                     if (src.includes(';base64,')) {
@@ -2142,8 +2198,15 @@
                 if (s) return s;
             }
             if (el.__zeroxShadowRoot) return el.__zeroxShadowRoot;
-            if (el.localName === 'qx-usermenu-trigger' && window.__qxUsermenuShadow) {
-                return window.__qxUsermenuShadow;
+            if (el.localName === 'qx-usermenu-trigger') {
+                if (typeof window.__qxEnsureUsermenuShadow === 'function') {
+                    const es = window.__qxEnsureUsermenuShadow();
+                    if (es) return es;
+                }
+                if (window.__qxUsermenuShadow) return window.__qxUsermenuShadow;
+                if (typeof unsafeWindow !== 'undefined' && unsafeWindow.__qxUsermenuShadow) {
+                    return unsafeWindow.__qxUsermenuShadow;
+                }
             }
         } catch (e) {}
         return null;
@@ -2478,7 +2541,7 @@
         );
     }
 
-    const BD_INNER_SVG = '<circle cx="32" cy="32" r="32" fill="#006a4e"/><circle cx="31" cy="32" r="13" fill="#f42a41"/>';
+    const BD_INNER_SVG = '<circle cx="32" cy="32" r="32" fill="#476d2c"/><circle cx="29" cy="32" r="12" fill="#d40025"/>';
     const COUNTRY_FLAG_SVG_INNER = {
         bd: BD_INNER_SVG,
         in: '<rect width="64" height="21.33" fill="#FF9933"/><rect y="21.33" width="64" height="21.34" fill="#FFFFFF"/><rect y="42.67" width="64" height="21.33" fill="#138808"/><circle cx="32" cy="32" r="8.2" fill="none" stroke="#000080" stroke-width="2"/><circle cx="32" cy="32" r="2.2" fill="#000080"/>',
@@ -2998,7 +3061,7 @@
         }
 
         const allUses = [...el.querySelectorAll('use')];
-        let flagUseEl = allUses.find(u => /(?:flag[-_]?|spritemap|flags\.svg)/i.test(getUseHref(u))) || null;
+        let flagUseEl = allUses.find(u => isRealFlagUseHref(getUseHref(u))) || null;
         let flagSvgEl = flagUseEl
             ? flagUseEl.closest('svg')
             : el.querySelector('svg[class*="flag-"]:not(.qx-hide-medal-el), svg[class*="flag"]:not(.qx-hide-medal-el)');
@@ -3475,55 +3538,103 @@
         }
     }
 
-    function resolveSpritemapBase(svgEl) {
-        const checkUse = (u) => {
-            const h = getUseHref(u);
-            if (!h) return null;
-            const hashIdx = h.indexOf('#');
-            if (hashIdx === -1) return null;
-            const base = h.slice(0, hashIdx);
-            if (!base && h.startsWith('#')) return '';
-            if (/spritemap|flags/i.test(base) || /flag[-_]?/i.test(h)) return base;
-            return null;
-        };
+    function isRealFlagUseHref(h) {
+        if (!h || typeof h !== 'string' || !h.includes('#')) return false;
+        if (/icon-(?:globe|world|academic|profile-level|medal|trophy|cup|arrow|caret|chevron|info|question)/i.test(h)) return false;
+        return /(?:flag[-_][a-z]{2}\b|flags(?:_spritemap)?\.svg#[a-z0-9_-]+)/i.test(h);
+    }
+
+    function extractFlagSpriteSpecFromHref(h) {
+        if (!isRealFlagUseHref(h)) return null;
+        const hashIdx = h.indexOf('#');
+        if (hashIdx === -1) return null;
+        const base = h.slice(0, hashIdx);
+        const frag = h.slice(hashIdx + 1);
+        let format = 'flag-';
+        if (/^flag_/i.test(frag)) format = 'flag_';
+        else if (/^[a-z]{2}$/i.test(frag)) format = 'bare';
+        return { base, format };
+    }
+
+    function cacheNativeFlagSpriteSpec(spec) {
+        if (!spec || typeof spec.base !== 'string') return;
+        window.__qxNativeFlagSpec = spec;
+        try { sessionStorage.setItem('qxNativeFlagSpriteSpec', JSON.stringify(spec)); } catch (e) {}
+    }
+
+    function resolveNativeFlagSpriteSpec(svgEl) {
         if (svgEl) {
             const ownUse = svgEl.querySelector('use');
             if (ownUse) {
-                const ownBase = checkUse(ownUse);
-                if (ownBase !== null) return ownBase;
+                const ownSpec = extractFlagSpriteSpecFromHref(getUseHref(ownUse));
+                if (ownSpec) {
+                    cacheNativeFlagSpriteSpec(ownSpec);
+                    return ownSpec;
+                }
             }
         }
-        const docUses = document.querySelectorAll('use[href*="spritemap" i], use[xlink\\:href*="spritemap" i], use[href*="flag" i], use[xlink\\:href*="flag" i]');
+        const docUses = document.querySelectorAll('use');
         for (let i = 0; i < docUses.length; i++) {
-            const b = checkUse(docUses[i]);
-            if (b) return b;
+            const spec = extractFlagSpriteSpecFromHref(getUseHref(docUses[i]));
+            if (spec) {
+                cacheNativeFlagSpriteSpec(spec);
+                return spec;
+            }
         }
-        return '/profile/images/spritemap.svg';
+        if (window.__qxNativeFlagSpec && typeof window.__qxNativeFlagSpec.base === 'string') {
+            return window.__qxNativeFlagSpec;
+        }
+        try {
+            const raw = sessionStorage.getItem('qxNativeFlagSpriteSpec');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed.base === 'string') {
+                    window.__qxNativeFlagSpec = parsed;
+                    return parsed;
+                }
+            }
+        } catch (e) {}
+        return null;
     }
 
     function tryApplyNativeFlagSprite(svgEl, countryCode) {
         if (!svgEl || !countryCode) return false;
+        const spec = resolveNativeFlagSpriteSpec(svgEl);
         const useEl = svgEl.querySelector('use');
-        if (!useEl) return false;
-        const hrefNow = getUseHref(useEl);
+        const hrefNow = useEl ? getUseHref(useEl) : '';
         const clsNow = svgEl.getAttribute('class') || '';
-        if (!/(?:flag[-_]?|spritemap|flags\.svg)/i.test(hrefNow) && !/flag/i.test(clsNow)) return false;
+        const hasFlagUse = isRealFlagUseHref(hrefNow);
+        const hasFlagAttr = /flag/i.test(clsNow) || svgEl.getAttribute('data-qx-flag-slot') === '1';
+        if (!spec && !hasFlagUse) return false;
+        if (!spec && hasFlagAttr && !useEl) return false;
 
-        if (useEl.dataset.qxOrigFlagHref === undefined && hrefNow) {
+        const effectiveSpec = spec || extractFlagSpriteSpecFromHref(hrefNow);
+        if (!effectiveSpec) return false;
+
+        if (!svgEl.dataset.qxOrigFlagInnerHtml && svgEl.getAttribute('data-qx-fallback-flag') !== '1') {
+            svgEl.dataset.qxOrigFlagInnerHtml = svgEl.innerHTML;
+            svgEl.dataset.qxOrigFlagViewbox = svgEl.getAttribute('viewBox') || '';
+        }
+        if (useEl && useEl.dataset.qxOrigFlagHref === undefined && hrefNow) {
             useEl.dataset.qxOrigFlagHref = hrefNow;
         }
         if (svgEl.dataset.qxOrigFlagClass === undefined) {
             svgEl.dataset.qxOrigFlagClass = clsNow;
         }
 
-        const base = resolveSpritemapBase(svgEl);
-        const hashIdx = hrefNow.indexOf('#');
-        const frag = hashIdx !== -1 ? hrefNow.slice(hashIdx + 1) : '';
         let nextFrag = `flag-${countryCode}`;
-        if (/^flag_/i.test(frag)) nextFrag = `flag_${countryCode}`;
-        else if (/^[a-z]{2}$/i.test(frag)) nextFrag = countryCode;
-        const nextHref = `${base}#${nextFrag}`;
-        if (hrefNow !== nextHref) {
+        if (effectiveSpec.format === 'flag_') nextFrag = `flag_${countryCode}`;
+        else if (effectiveSpec.format === 'bare') nextFrag = countryCode;
+        const nextHref = `${effectiveSpec.base}#${nextFrag}`;
+
+        svgEl.removeAttribute('data-qx-fallback-flag');
+        if (!useEl || svgEl.querySelector('circle, rect, path, polygon')) {
+            if (svgEl.dataset.qxOrigFlagViewbox !== undefined) {
+                if (svgEl.dataset.qxOrigFlagViewbox) svgEl.setAttribute('viewBox', svgEl.dataset.qxOrigFlagViewbox);
+                else svgEl.removeAttribute('viewBox');
+            }
+            svgEl.innerHTML = `<use href="${nextHref}" xlink:href="${nextHref}"></use>`;
+        } else if (hrefNow !== nextHref) {
             useEl.setAttribute('href', nextHref);
             useEl.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', nextHref);
         }
@@ -3539,7 +3650,7 @@
     function updateTopCardFlag(card, nameEl, countryCode) {
         if (!card || !countryCode) return;
         const flagUrl = getFlagIconUrl(countryCode);
-        const flagUses = [...card.querySelectorAll('svg use')].filter(u => /(?:flag[-_]?|spritemap|flags\.svg)/i.test(getUseHref(u)));
+        const flagUses = [...card.querySelectorAll('svg use')].filter(u => isRealFlagUseHref(getUseHref(u)));
         let anchorTarget = flagUses.length > 0
             ? flagUses[0].closest('svg')
             : (card.querySelector('svg[data-qx-flag-code]') || card.querySelector('svg[class*="flag"]') || card.querySelector('img[src*="flag"]:not(.qx-card-flag-circle)'));
@@ -3547,21 +3658,27 @@
         if (!anchorTarget) {
             const nameParent = nameEl?.parentElement;
             if (nameParent) {
-                anchorTarget = [...nameParent.querySelectorAll('svg, img')].find(s =>
-                    !s.classList.contains('qx-card-flag-circle') &&
-                    !s.closest('.qx-profit-line')
-                ) || null;
+                anchorTarget = [...nameParent.querySelectorAll('svg, img')].find(s => {
+                    if (s.classList.contains('qx-card-flag-circle') || s.closest('.qx-profit-line')) return false;
+                    if (isCaretOrUtilitySvg(s)) return false;
+                    const sCls = s.getAttribute('class') || '';
+                    if (/info|question|help|trophy|cup|medal/i.test(sCls)) return false;
+                    if (nameEl && isNodeAfter(nameEl, s) && !/globe|flag/i.test(sCls + ' ' + (s.innerHTML || ''))) return false;
+                    return true;
+                }) || null;
             }
         }
 
         if (anchorTarget && anchorTarget.parentNode) {
             card.querySelectorAll('.qx-card-flag-circle').forEach(dup => dup.remove());
             anchorTarget.classList.remove('qx-hide-orig-el');
+            anchorTarget.setAttribute('data-qx-flag-slot', '1');
             const wrapHost = anchorTarget.parentElement;
             if (wrapHost && wrapHost !== card) {
                 wrapHost.querySelectorAll('svg, img').forEach(m => {
                     if (m !== anchorTarget && !m.contains(anchorTarget) && !m.closest('.qx-profit-line')) {
-                        m.classList.add('qx-hide-orig-el');
+                        const isDupFlag = Boolean(m.getAttribute('data-qx-flag-code')) || /flag|globe/i.test((m.getAttribute('class') || '') + ' ' + (m.innerHTML || '')) || (!nameEl || !isNodeAfter(nameEl, m));
+                        if (isDupFlag) m.classList.add('qx-hide-orig-el');
                     }
                 });
             }
@@ -3573,10 +3690,15 @@
                 }
                 const svgInner = getCircularFlagSvgMarkup(countryCode);
                 if (svgInner) {
-                    if (anchorTarget.getAttribute('data-qx-flag-code') !== countryCode) {
+                    if (!anchorTarget.dataset.qxOrigFlagInnerHtml && anchorTarget.getAttribute('data-qx-fallback-flag') !== '1') {
+                        anchorTarget.dataset.qxOrigFlagInnerHtml = anchorTarget.innerHTML;
+                        anchorTarget.dataset.qxOrigFlagViewbox = anchorTarget.getAttribute('viewBox') || '';
+                    }
+                    if (anchorTarget.getAttribute('data-qx-flag-code') !== countryCode || anchorTarget.getAttribute('data-qx-fallback-flag') !== '1') {
                         anchorTarget.setAttribute('viewBox', '0 0 64 64');
                         anchorTarget.innerHTML = svgInner;
                         anchorTarget.setAttribute('data-qx-flag-code', countryCode);
+                        anchorTarget.setAttribute('data-qx-fallback-flag', '1');
                     }
                     anchorTarget.style.setProperty('width', '20px', 'important');
                     anchorTarget.style.setProperty('height', '20px', 'important');
@@ -4367,8 +4489,7 @@
             const nativeFlagUse = parsed.flagSvgEl ? (parsed.flagUseEl || parsed.flagSvgEl.querySelector('use')) : null;
             const hasNativeFlagSprite = Boolean(
                 parsed.flagSvgEl &&
-                nativeFlagUse &&
-                /(?:flag[-_]?|spritemap|flags\.svg)/i.test(getUseHref(nativeFlagUse))
+                ((nativeFlagUse && isRealFlagUseHref(getUseHref(nativeFlagUse))) || resolveNativeFlagSpriteSpec(parsed.flagSvgEl))
             );
 
             const findNativeMatchingFlagEl = (code) => {
@@ -5921,7 +6042,7 @@
 
     function isCssBgSvgDemo(bgVal) {
         if (typeof bgVal !== 'string' || !bgVal.includes('data:image/svg+xml')) return false;
-        if (bgVal.includes('qx-') || bgVal.includes('#006a4e') || bgVal.includes('#FF9933')) return false;
+        if (bgVal.includes('qx-') || bgVal.includes('#006a4e') || bgVal.includes('#476d2c') || bgVal.includes('#FF9933')) return false;
         let dec = bgVal;
         try {
             const m = bgVal.match(/data:image\/svg\+xml[^)"']*/i);
