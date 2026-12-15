@@ -628,6 +628,10 @@
         }
 
         // Light DOM header container (.v2KPX / .QE4Zb / .uoy2n)
+        const activeShadowOrProxy = Boolean(
+            document.querySelector('.qx-live-trigger-proxy') ||
+            [...document.querySelectorAll('qx-usermenu-trigger')].some(t => !t.classList.contains('qx-proxied-trigger-hidden') && getAccessibleShadow(t))
+        );
         const lightSvgs = [...container.querySelectorAll('svg')].filter(s => {
             if (isCaretOrUtilitySvg(s)) return false;
             const cls = s.getAttribute('class') || '';
@@ -635,6 +639,10 @@
             return s.classList.contains('icon-academic') || /academic|profile-level|qx-level/i.test(cls) || s.hasAttribute('data-qx-level') || /profile-level|icon-academic/i.test(htm);
         });
         if (lightSvgs.length > 0) {
+            if (activeShadowOrProxy) {
+                lightSvgs.forEach(hideExtraLevelSvg);
+                return;
+            }
             const targetLight =
                 lightSvgs.find(s => s.classList.contains(targetCls) && !s.classList.contains('icon-academic')) ||
                 lightSvgs.find(s => !s.classList.contains('icon-academic')) ||
@@ -644,6 +652,55 @@
                 if (lightSvgs[i] !== targetLight) hideExtraLevelSvg(lightSvgs[i]);
             }
         }
+    }
+
+    function dedupeHeaderLevelIcons(balance) {
+        try {
+            const safeBal = (typeof balance === 'number' && Number.isFinite(balance))
+                ? balance
+                : ((typeof lastValidBalance === 'number' && Number.isFinite(lastValidBalance)) ? lastValidBalance : 0);
+            const targetCls = getLevel(safeBal);
+            const hasShadowOrProxy = Boolean(
+                document.querySelector('.qx-live-trigger-proxy') ||
+                [...document.querySelectorAll('qx-usermenu-trigger')].some(t => !t.classList.contains('qx-proxied-trigger-hidden') && getAccessibleShadow(t))
+            );
+            const seen = new Set();
+            const lightLevelSvgs = [];
+            document.querySelectorAll('header svg, .v2KPX svg, .QE4Zb svg, .uoy2n svg').forEach(svg => {
+                if (!svg || seen.has(svg)) return;
+                seen.add(svg);
+                if (isCaretOrUtilitySvg(svg)) return;
+                if (svg.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, .VgpLl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) return;
+                if (isDropdownAccountNode(svg)) return;
+                const parentCardTxt = svg.parentElement?.textContent || '';
+                if (/profit|\+\s*\d+%/i.test(parentCardTxt) && !/\$\s*[\d,]+/.test(parentCardTxt)) return;
+                const cls = svg.getAttribute('class') || '';
+                const htm = svg.innerHTML || '';
+                const isLevelCandidate = Boolean(
+                    svg.classList.contains('icon-academic') ||
+                    svg.classList.contains('qx-level-icon') ||
+                    /academic|profile-level|qx-level/i.test(cls) ||
+                    svg.hasAttribute('data-qx-level') ||
+                    svg.hasAttribute('data-qx-level-active') ||
+                    svg.hasAttribute('data-qx-replaced-inline') ||
+                    /profile-level|icon-academic/i.test(htm)
+                );
+                if (isLevelCandidate) lightLevelSvgs.push(svg);
+            });
+            if (lightLevelSvgs.length === 0) return;
+            if (hasShadowOrProxy) {
+                lightLevelSvgs.forEach(hideExtraLevelSvg);
+            } else {
+                const keep =
+                    lightLevelSvgs.find(s => s.classList.contains(targetCls) && !s.classList.contains('icon-academic')) ||
+                    lightLevelSvgs.find(s => !s.classList.contains('icon-academic')) ||
+                    lightLevelSvgs[0];
+                setSvgSpriteUse(keep, targetCls, 16);
+                lightLevelSvgs.forEach(s => {
+                    if (s !== keep) hideExtraLevelSvg(s);
+                });
+            }
+        } catch (e) {}
     }
 
     const trackedShadowRoots = new Set();
@@ -752,12 +809,35 @@
         }
     }
 
+    function isDropdownAccountNode(el) {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.closest('.grOBD, .p0Ijl, [role="menu"], [role="menuitem"], [role="option"], [data-qx-account], li.RDtBn, li[class*="RdTBn"]')) {
+            return true;
+        }
+        let cur = el;
+        for (let step = 0; step < 8 && cur && cur !== document.body && cur !== document.documentElement; step++) {
+            if (cur.localName === 'qx-usermenu-trigger') return false;
+            if (cur.querySelector && cur.querySelector('qx-usermenu-trigger')) return false;
+            if (cur.tagName === 'LI' && /\b(live|demo)\s+account\b/i.test(cur.textContent || '')) return true;
+            if (cur.querySelector && cur.querySelector('input[type="radio"], .RujZE, a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"]')) {
+                return true;
+            }
+            const t = cur.textContent || '';
+            if (/daily\s+limit|set\s+limit/i.test(t) || (/\blive\s+account\b/i.test(t) && /\bdemo\s+account\b/i.test(t))) {
+                return true;
+            }
+            cur = cur.parentElement;
+        }
+        return false;
+    }
+
     function sanitizeTriggerLightDom(hostEl, desiredLabel) {
         if (!hostEl) return;
         try {
             const tw = document.createTreeWalker(hostEl, NodeFilter.SHOW_TEXT, null, false);
             let tn;
             while ((tn = tw.nextNode())) {
+                if (tn.parentElement && isDropdownAccountNode(tn.parentElement)) continue;
                 const raw = tn.nodeValue || '';
                 const t = stripZeroWidth(raw).trim();
                 if (!t) continue;
@@ -1012,6 +1092,9 @@
     function attachShadowObserver(shadow) {
         if (!shadow) return;
         recordTrackedShadowRoot(shadow, shadow.host);
+        queueMicrotask(() => {
+            try { if (!window.__qxExtPaused) dedupeHeaderLevelIcons(lastValidBalance); } catch (e) {}
+        });
         if (shadow.__qxShadowObserved) return;
         shadow.__qxShadowObserved = true;
         sanitizeShadowRootNow(shadow);
@@ -1072,6 +1155,12 @@
                                 if (this && this.nodeType === 11 && this.host && this.host.localName === 'qx-usermenu-trigger') {
                                     onShadowCap(this, this.host);
                                     if (!window.__qxExtPaused && !__qxShadowSanitizing) sanitizeShadowRootNow(this);
+                                } else if (this && this.nodeType === 1 && typeof this.getRootNode === 'function') {
+                                    const srHostRoot = this.getRootNode();
+                                    if (srHostRoot && srHostRoot.nodeType === 11 && srHostRoot.host && srHostRoot.host.localName === 'qx-usermenu-trigger') {
+                                        onShadowCap(srHostRoot, srHostRoot.host);
+                                        if (!window.__qxExtPaused && !__qxShadowSanitizing) sanitizeShadowRootNow(srHostRoot);
+                                    }
                                 }
                                 return r;
                             };
@@ -1083,6 +1172,12 @@
                                 if (this && this.nodeType === 11 && this.host && this.host.localName === 'qx-usermenu-trigger') {
                                     onShadowCap(this, this.host);
                                     if (!window.__qxExtPaused && !__qxShadowSanitizing) sanitizeShadowRootNow(this);
+                                } else if (this && this.nodeType === 1 && typeof this.getRootNode === 'function') {
+                                    const srHostRoot = this.getRootNode();
+                                    if (srHostRoot && srHostRoot.nodeType === 11 && srHostRoot.host && srHostRoot.host.localName === 'qx-usermenu-trigger') {
+                                        onShadowCap(srHostRoot, srHostRoot.host);
+                                        if (!window.__qxExtPaused && !__qxShadowSanitizing) sanitizeShadowRootNow(srHostRoot);
+                                    }
                                 }
                                 return r;
                             };
@@ -2368,8 +2463,22 @@
                             ElProto.setAttribute = function (name, val) {
                                 if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
                                 if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && typeof val === 'string' && val.indexOf('icon-academic') !== -1) {
-                                    const tierId = typeof getLevel === 'function' ? getLevel(typeof lastValidBalance === 'number' ? lastValidBalance : 0) : 'icon-profile-level-standart';
-                                    val = val.replace(/icon-academic/g, tierId);
+                                    const rootNode = typeof this.getRootNode === 'function' ? this.getRootNode() : null;
+                                    const inShadow = Boolean(rootNode && rootNode.nodeType === 11);
+                                    const inLightHeaderOutsideTrigger = Boolean(
+                                        !inShadow &&
+                                        this.closest &&
+                                        this.closest('header, .v2KPX, .QE4Zb, .uoy2n') &&
+                                        !this.closest('qx-usermenu-trigger, .qx-live-trigger-proxy, .grOBD, .p0Ijl') &&
+                                        (document.querySelector('.qx-live-trigger-proxy') || [...document.querySelectorAll('qx-usermenu-trigger')].some(t => getAccessibleShadow(t)))
+                                    );
+                                    if (inLightHeaderOutsideTrigger) {
+                                        const svgHost = this.tagName?.toLowerCase() === 'svg' ? this : this.closest('svg');
+                                        if (svgHost) hideExtraLevelSvg(svgHost);
+                                    } else {
+                                        const tierId = typeof getLevel === 'function' ? getLevel(typeof lastValidBalance === 'number' ? lastValidBalance : 0) : 'icon-profile-level-standart';
+                                        val = val.replace(/icon-academic/g, tierId);
+                                    }
                                 }
                                 if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && this.tagName === 'INPUT' && this.type === 'radio' && !this.closest?.('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) {
                                     const lname = String(name || '').toLowerCase();
@@ -2990,11 +3099,13 @@
     const deepFixStyle = document.createElement('style');
     deepFixStyle.id = 'qx-deep-fix';
     deepFixStyle.textContent = `
-        svg.icon-academic, svg[class*="academic" i], use[href*="icon-academic"], use[xlink\\:href*="icon-academic"] {
+        svg.icon-academic, svg[class*="academic" i], use[href*="icon-academic"], use[xlink\\:href*="icon-academic"], svg[data-qx-level-hidden="1"], svg[data-qx-academic-hidden="1"] {
             display: none !important;
             visibility: hidden !important;
+            opacity: 0 !important;
             width: 0 !important;
             height: 0 !important;
+            pointer-events: none !important;
         }
     `;
     (document.head || document.documentElement).appendChild(deepFixStyle);
@@ -3008,8 +3119,8 @@
             flex: 0 0 16px !important; margin-left: 0 !important; margin-right: 6px !important;
             padding: 0 !important; vertical-align: middle !important;
         }
-        svg.icon-academic, svg[data-qx-academic-hidden="1"] {
-            display: none !important; visibility: hidden !important; width: 0 !important; height: 0 !important;
+        svg.icon-academic, svg[data-qx-academic-hidden="1"], svg[data-qx-level-hidden="1"] {
+            display: none !important; visibility: hidden !important; opacity: 0 !important; width: 0 !important; height: 0 !important; pointer-events: none !important;
         }
         [data-qx-header-label="1"] {
             color: #0faf59 !important;
@@ -5733,12 +5844,16 @@
             const now = performance.now();
             if (allowFallbackScan || now - lastDropdownFallbackScanAt >= 2500) {
                 lastDropdownFallbackScanAt = now;
-                const cand = document.querySelectorAll('ul, [role="menu"]');
-                for (let i = 0; i < cand.length; i++) {
+                const cand = document.querySelectorAll('ul, [role="menu"], div');
+                for (let i = 0; i < cand.length && i < 1600; i++) {
                     const el = cand[i];
                     if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
+                    if (el.querySelector && el.querySelector('qx-usermenu-trigger')) continue;
                     const txt = el.textContent || '';
                     if (txt.length < 700 && /live\s+account/i.test(txt) && (/demo\s+account/i.test(txt) || /daily\s+limit/i.test(txt))) {
+                        if (el.tagName === 'DIV' && [...el.children].some(ch => /live\s+account/i.test(ch.textContent || '') && /demo\s+account/i.test(ch.textContent || ''))) {
+                            continue;
+                        }
                         addScope(el);
                     }
                 }
@@ -5910,12 +6025,26 @@
         const formattedDemo = Number.isFinite(demoNum) && demoNum >= 0 ? formatUsd(demoNum) : null;
 
         scopes.forEach(dropdownScope => {
+            try {
+                dropdownScope.querySelectorAll('[data-qx-header-label], [data-qx-header-bal]').forEach(sEl => {
+                    sEl.removeAttribute('data-qx-header-label');
+                    sEl.removeAttribute('data-qx-header-bal');
+                    ['color', 'font-weight', 'font-size', 'letter-spacing', 'line-height', 'margin-right', 'white-space'].forEach(prop => {
+                        if (sEl.style && sEl.style.getPropertyValue(prop)) sEl.style.removeProperty(prop);
+                    });
+                });
+            } catch (e) {}
             const labelNodes = [];
             const walker = document.createTreeWalker(dropdownScope, NodeFilter.SHOW_TEXT, null, false);
             let node;
             while ((node = walker.nextNode())) {
-                const t = (node.nodeValue || '').trim();
+                const t = stripZeroWidth(node.nodeValue || '').trim();
                 if (/^(live|demo)\s+account$/i.test(t) && node.parentElement) {
+                    const lp = node.parentElement;
+                    lp.removeAttribute('data-qx-header-label');
+                    ['color', 'font-weight', 'font-size', 'letter-spacing', 'line-height', 'margin-right', 'white-space'].forEach(prop => {
+                        if (lp.style && lp.style.getPropertyValue(prop)) lp.style.removeProperty(prop);
+                    });
                     labelNodes.push(node);
                 }
             }
@@ -6078,6 +6207,7 @@
         if (balance === null) return;
         fixDropdownLevelCard(balance);
         removeBonusBanner();
+        dedupeHeaderLevelIcons(balance);
 
         const isDesktop = isDesktopHeaderMode(null);
         const desiredHeaderText = isDesktop ? 'LIVE ACCOUNT' : 'LIVE';
@@ -6087,10 +6217,14 @@
         const candidateBoxes = document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, header [class*="user" i], header [class*="account" i], header [class*="balance" i], header button, header a');
         candidateBoxes.forEach(box => {
             if (!box || box.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
+            if (isDropdownAccountNode(box)) return;
             if (box.querySelector('.qx-live-trigger-proxy')) return;
+            const rawText = stripZeroWidth(box.textContent || '').trim();
+            if (box.querySelector('input[type="radio"], .RujZE, .grOBD, .p0Ijl, [data-qx-account]') || /daily\s+limit|currency\s*:|id\s*:/i.test(rawText) || (/\blive\s+account\b/i.test(rawText) && /\bdemo\s+account\b/i.test(rawText))) {
+                return;
+            }
             const innerTrigger = box.querySelector('qx-usermenu-trigger');
             const hasAccessibleShadow = Boolean(innerTrigger && getAccessibleShadow(innerTrigger));
-            const rawText = stripZeroWidth(box.textContent || '').trim();
             const isExplicitBox = box.matches?.('.v2KPX, .QE4Zb, .uoy2n');
             if (!hasAccessibleShadow) {
                 if (!isExplicitBox && (!/\b(demo|live)(\s+account)?\b/i.test(rawText) || !/\$\s*[\d,]/.test(rawText))) return;
@@ -6101,15 +6235,17 @@
             const tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null, false);
             let tn;
             while ((tn = tw.nextNode())) {
+                if (!tn.parentElement || isDropdownAccountNode(tn.parentElement)) continue;
                 const rawVal = tn.nodeValue || '';
                 const t = stripZeroWidth(rawVal).trim();
                 if (/^(demo|live)(\s+account)?$/i.test(t)) {
+                    if (/account/i.test(t) && tn.parentElement.closest('li, [role="menuitem"], [role="option"]')) continue;
                     const wantLbl = /account/i.test(t) ? 'LIVE ACCOUNT' : desiredHeaderText;
                     if (t !== wantLbl || rawVal !== t) {
                         setWritingOwnLiveFlag(true);
                         try { tn.nodeValue = wantLbl; } finally { setWritingOwnLiveFlag(false); }
                     }
-                    if (tn.parentElement && tn.parentElement !== innerTrigger) {
+                    if (tn.parentElement !== innerTrigger) {
                         const lbl = tn.parentElement;
                         if (lbl.getAttribute('data-qx-header-label') !== '1') {
                             lbl.setAttribute('data-qx-header-label', '1');
@@ -6323,37 +6459,10 @@
     }
     window.__qxOpenFakeTxModal = openFakeTxModal;
 
-    function ensureTxToolbar(anchorEl, isTable) {
-        if (!anchorEl || !anchorEl.isConnected) return;
-        const host = isTable ? (anchorEl.closest('table')?.parentElement || anchorEl.parentElement) : (anchorEl.parentElement || anchorEl);
-        if (!host) return;
-        if (host.querySelector(':scope > .qx-tx-toolbar') || host.previousElementSibling?.classList?.contains('qx-tx-toolbar')) return;
-
-        const bar = document.createElement('div');
-        bar.className = 'qx-tx-toolbar';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'qx-tx-manage-btn';
-        btn.textContent = '+ Fake Transactions';
-        btn.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (typeof window.__qxOpenSettingsPopup === 'function') {
-                window.__qxOpenSettingsPopup();
-            } else {
-                openFakeTxModal();
-            }
+    function ensureTxToolbar() {
+        document.querySelectorAll('.qx-tx-toolbar').forEach(el => {
+            try { el.remove(); } catch (e) {}
         });
-        bar.appendChild(btn);
-
-        if (isTable) {
-            const tbl = anchorEl.closest('table') || anchorEl;
-            if (tbl.parentElement) {
-                tbl.parentElement.insertBefore(bar, tbl);
-                return;
-            }
-        }
-        host.insertBefore(bar, anchorEl);
     }
 
     function renderMobileTxCardHtml(tx) {
@@ -6407,7 +6516,7 @@
 
     function mountFakeTxIntoHost(host, txs, signature, hideChildrenList) {
         if (!host) return false;
-        ensureTxToolbar(host, false);
+        ensureTxToolbar();
         if (Array.isArray(hideChildrenList)) {
             hideChildrenList.forEach(ch => {
                 if (!ch || ch.classList.contains('qx-fake-tx-container') || ch.classList.contains('qx-tx-toolbar')) return;
@@ -6429,6 +6538,7 @@
     }
 
     function renderFakePaymentsHistory(force) {
+        ensureTxToolbar();
         const routeStr = `${location.pathname || ''} ${location.search || ''} ${location.hash || ''}`;
         const isPayPath = /balance|transaction|history|payment|deposit|withdrawal|finance|operation|cashbox|wallet|cabinet/i.test(routeStr);
         const isStrictTxRoute = /transaction|history|payment|withdrawal/i.test(location.pathname || '');
@@ -6464,7 +6574,6 @@
             const hTxt = (headEl.textContent || '').replace(/\s+/g, ' ').trim();
             if (!isTxHeaderText(hTxt)) continue;
 
-            ensureTxToolbar(tbl, true);
             [...tbl.querySelectorAll('tbody:not(.qx-fake-tx-container)')].forEach(tb => {
                 if (!tb.classList.contains('qx-hide-orig-el')) tb.classList.add('qx-hide-orig-el');
             });
@@ -6530,8 +6639,6 @@
         if (headerRow) {
             const listContainer = resolveDivListContainer(headerRow);
             if (!listContainer) return;
-
-            ensureTxToolbar(listContainer, false);
 
             [...listContainer.children].forEach(child => {
                 if (child === headerRow || child.contains(headerRow) || child.classList.contains('qx-fake-tx-container') || child.classList.contains('qx-tx-toolbar')) return;
@@ -6646,6 +6753,7 @@
         cleanTitle();
         const hasScopes = fixAccountLabels(balanceOverride);
         installAccountSwitchGuard(hasScopes);
+        dedupeHeaderLevelIcons(balanceOverride);
 
         const now = performance.now();
         if (forceTextSweep || now - lastFullBodyTextSweepAt >= 450) {
@@ -6657,7 +6765,7 @@
                 const txt = node.nodeValue;
                 if (!txt) continue;
                 const parent = node.parentElement;
-                if (parent && parent.closest('[data-qx-account="demo"], .grOBD, .p0Ijl, .qx-fake-tx-container, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-custom-trader-popover')) {
+                if (parent && (parent.closest('[data-qx-account="demo"], .grOBD, .p0Ijl, .qx-fake-tx-container, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-custom-trader-popover') || isDropdownAccountNode(parent))) {
                     continue;
                 }
                 if (/^\s*d\s*e\s*m\s*o\s*$/i.test(txt) && parent && !parent.closest('header, qx-usermenu-trigger, .grOBD, .p0Ijl, button, a')) {
@@ -6935,6 +7043,7 @@
                 sanitizeShadowRootNow(sr);
             }
         });
+        dedupeHeaderLevelIcons(balanceOverride);
     }
 
     let qxIsFixing = false;
