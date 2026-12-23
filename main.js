@@ -3403,7 +3403,7 @@
     function getBalance() {
         const preferDemo = isStickyDemoActive();
         discoverHeaderUsermenuShadows(false);
-        const triggers = [...document.querySelectorAll('qx-usermenu-trigger')];
+        const triggers = [...document.querySelectorAll('qx-usermenu-trigger, [class*="usermenu" i]')].filter(el => el && !el.closest?.('.grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay'));
         if (triggers.length > 1) {
             triggers.sort((a, b) => {
                 const ar = typeof a.getBoundingClientRect === 'function' ? a.getBoundingClientRect().width : 0;
@@ -3417,7 +3417,8 @@
             const shadow = getAccessibleShadow(trigger);
             if (shadow) {
                 const balEl = shadow.querySelector('.balance, .text .balance, [class*="balance"]');
-                const n = parseDollarAmount(balEl?.textContent || '');
+                const rawShadowBal = (balEl?.textContent || '').replace(/[€£₹৳]/g, '$');
+                const n = parseDollarAmount(rawShadowBal);
                 if (n !== null && Number.isFinite(n)) {
                     lastValidBalance = n;
                     if (preferDemo && n === 0) maybeRecoverDemoBackend(n, null, trigger);
@@ -3436,7 +3437,8 @@
             for (const attrName of ['balance', 'amount', 'data-balance']) {
                 const attrVal = trigger.getAttribute(attrName);
                 if (attrVal !== null && attrVal.trim() !== '') {
-                    const n = parseDollarAmount(attrVal.includes('$') ? attrVal : '$' + attrVal);
+                    const normAttr = attrVal.replace(/[€£₹৳]/g, '$');
+                    const n = parseDollarAmount(normAttr.includes('$') ? normAttr : '$' + normAttr);
                     if (n !== null && Number.isFinite(n)) {
                         lastValidBalance = n;
                         return n;
@@ -3444,13 +3446,18 @@
                 }
             }
         }
-        for (const sr of trackedShadowRoots) {
-            if (!sr) continue;
-            const balEl = sr.querySelector('.balance, .text .balance, [class*="balance"]');
-            const n = parseDollarAmount(balEl?.textContent || '');
-            if (n !== null && Number.isFinite(n)) {
-                lastValidBalance = n;
-                return n;
+        const shadowBalSources = [trackedShadowRoots, allCapturedShadows];
+        for (let si = 0; si < shadowBalSources.length; si++) {
+            for (const sr of shadowBalSources[si]) {
+                if (!sr) continue;
+                if (si === 1 && !shadowLooksLikeAccountTrigger(sr)) continue;
+                const balEl = sr.querySelector('.balance, .text .balance, [class*="balance"]');
+                const rawSrBal = (balEl?.textContent || (si === 0 ? sr.textContent : '') || '').replace(/[€£₹৳]/g, '$');
+                const n = parseDollarAmount(rawSrBal);
+                if (n !== null && Number.isFinite(n)) {
+                    lastValidBalance = n;
+                    return n;
+                }
             }
         }
 
@@ -3461,7 +3468,8 @@
                 const sr = hEls[i].shadowRoot || hEls[i].__zeroxShadowRoot;
                 if (!sr) continue;
                 const balEl = sr.querySelector('.balance, .text .balance, [class*="balance"]');
-                const n = parseDollarAmount(balEl?.textContent || sr.textContent || '');
+                const rawHBal = (balEl?.textContent || sr.textContent || '').replace(/[€£₹৳]/g, '$');
+                const n = parseDollarAmount(rawHBal);
                 if (n !== null && Number.isFinite(n)) {
                     lastValidBalance = n;
                     return n;
@@ -3471,7 +3479,7 @@
 
         const headerCandidates = document.querySelectorAll('.zt1hG, .RyAkb .uoy2n, .uoy2n, .QE4Zb, .v2KPX, header [class*="balance" i], header [class*="account" i], header [class*="user" i], header button, header [role="button"], header a');
         for (const el of headerCandidates) {
-            if (el.closest('.qx-live-trigger-proxy, .grOBD, [data-qx-account], #settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal')) continue;
+            if (el.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, [data-qx-account], #settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal')) continue;
             const text = (el.textContent || '').trim();
             if (!/[$€£₹৳]/.test(text) || /daily limit|deposit/i.test(text)) continue;
             const normText = text.replace(/[€£₹৳]/g, '$');
@@ -3971,7 +3979,7 @@
 
                 let posTop = 0;
                 const posEl = [...card.querySelectorAll('div, span, p')].find(el =>
-                    el !== line && /your\s+position/i.test((el.textContent || '').trim()) && (el.textContent || '').trim().length < 36
+                    el !== line && /(?:your|my)\s+(?:position|place|rank)/i.test((el.textContent || '').trim()) && (el.textContent || '').trim().length < 36
                 );
                 if (posEl && typeof posEl.getBoundingClientRect === 'function') {
                     const pr = posEl.getBoundingClientRect();
@@ -4043,6 +4051,7 @@
     }
 
     function setLeaderboardPosition(card, positionText) {
+        const posLabelRe = /(?:your|my)\s+(?:position|place|rank)/i;
         const leafEls = [...card.querySelectorAll('div, span, b, strong, p')].filter(el => el.children.length === 0);
         for (const el of leafEls) {
             const val = (el.textContent || '').trim();
@@ -4050,7 +4059,7 @@
             if (!isRankValue(val) && !splitColon) continue;
             const parentText = el.parentElement ? (el.parentElement.textContent || '') : '';
             const grandText = el.parentElement?.parentElement ? (el.parentElement.parentElement.textContent || '') : '';
-            if (/your\s+position/i.test(parentText) || /your\s+position/i.test(grandText)) {
+            if (posLabelRe.test(parentText) || posLabelRe.test(grandText)) {
                 const nextTxt = splitColon ? (': ' + positionText) : positionText;
                 if (val !== nextTxt) el.textContent = nextTxt;
                 return;
@@ -4066,7 +4075,7 @@
             const parent = node.parentElement;
             if (!parent) continue;
             const containerText = parent.parentElement ? (parent.parentElement.textContent || '') : (parent.textContent || '');
-            if (/your\s+position/i.test(containerText)) {
+            if (posLabelRe.test(containerText)) {
                 const nextTxt = splitColon ? (': ' + positionText) : positionText;
                 if (val !== nextTxt) node.textContent = nextTxt;
                 return;
@@ -4077,7 +4086,7 @@
         let tn;
         while ((tn = walker2.nextNode())) {
             const t = (tn.nodeValue || '').trim();
-            const m = t.match(/^(your\s+position\s*:)\s*(-|—|100\+|\d{1,3})$/i);
+            const m = t.match(/^((?:your|my)\s+(?:position|place|rank)\s*:)\s*(-|—|100\+|\d{1,3})$/i);
             if (m && tn.parentElement) {
                 tn.nodeValue = m[1] + ' ';
                 const valSpan = document.createElement('span');
@@ -4094,9 +4103,9 @@
         if (card && (card.contains(el) || el.contains(card))) return false;
         if (el.closest('header, nav, footer, .qx-fake-tx-container, #settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) return false;
         const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (!t || t.length > 180 || !t.includes('$')) return false;
-        if (/your\s+position|leader\s*board|how\s+does|of\s+the\s+day|pending\s+trade|investment|payout/i.test(t)) return false;
-        return /\$\s*[\d,]+(?:\.\d+)?/.test(t);
+        if (!t || t.length > 220 || !/[$€£₹৳]/.test(t)) return false;
+        if (/(?:your|my)\s+(?:position|place|rank)|leader\s*board|how\s+does|of\s+the\s+day|pending\s+trade|investment|payout/i.test(t)) return false;
+        return /[$€£₹৳]\s*[\d,]+(?:\.\d+)?|[\d,]+(?:\.\d+)?\s*[$€£₹৳]/.test(t);
     }
 
     function findLeaderboardListInRoot(rootEl, card) {
@@ -4105,10 +4114,10 @@
         const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
         let n;
         while ((n = walker.nextNode())) {
-            if (!n.nodeValue || !n.nodeValue.includes('$')) continue;
+            if (!n.nodeValue || !/[$€£₹৳]/.test(n.nodeValue)) continue;
             const p = n.parentElement;
             if (!p || (card && card.contains(p)) || p.closest('header, nav, .qx-fake-tx-container, .qx-custom-user-row, #settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
-            if (/\$\s*[\d,]+(?:\.\d+)?/.test(n.nodeValue)) {
+            if (/[$€£₹৳]\s*[\d,]+(?:\.\d+)?|[\d,]+(?:\.\d+)?\s*[$€£₹৳]/.test(n.nodeValue)) {
                 dollarNodes.push(p);
             }
         }
@@ -4116,7 +4125,7 @@
         let fallbackPair = null;
         for (const p of dollarNodes) {
             let cur = p;
-            for (let depth = 0; depth < 6 && cur && cur.parentElement && cur.parentElement !== document.body; depth++) {
+            for (let depth = 0; depth < 7 && cur && cur.parentElement && cur.parentElement !== document.body; depth++) {
                 const parent = cur.parentElement;
                 const siblingRows = [...parent.children].filter(ch => isValidListRowElement(ch, card));
                 if (siblingRows.length >= 3) {
@@ -4146,6 +4155,15 @@
             if (localRes.container) {
                 cachedLeaderboardListContainer = localRes.container;
                 return localRes;
+            }
+        }
+
+        const cardRoot = card && typeof card.getRootNode === 'function' ? card.getRootNode() : null;
+        if (cardRoot && cardRoot.nodeType === 11 && cardRoot !== localRoot) {
+            const shadowRes = findLeaderboardListInRoot(cardRoot, card);
+            if (shadowRes.container) {
+                cachedLeaderboardListContainer = shadowRes.container;
+                return shadowRes;
             }
         }
 
@@ -4187,7 +4205,7 @@
 
         for (const node of textNodes) {
             const t = node.nodeValue.trim();
-            if (!profitTextNode && t.includes('$') && /\$\s*[\d,]+(?:\.\d+)?/.test(t)) {
+            if (!profitTextNode && /[$€£₹৳]/.test(t) && (/[$€£₹৳]\s*[\d,]+(?:\.\d+)?/.test(t) || /[\d,]+(?:\.\d+)?\s*[$€£₹৳]/.test(t))) {
                 profitTextNode = node;
             } else if (!rankTextNode && /^\d{1,3}$/.test(t)) {
                 const num = parseInt(t, 10);
@@ -4200,7 +4218,7 @@
         }
 
         if (!profitTextNode) return null;
-        const amount = parseDollarAmount(profitTextNode.nodeValue);
+        const amount = parseDollarAmount((profitTextNode.nodeValue || '').replace(/[€£₹৳]/g, '$'));
         if (amount === null || amount <= 0) return null;
 
         let origRank = el.dataset.qxOrigRank ? parseInt(el.dataset.qxOrigRank, 10) : null;
@@ -6210,9 +6228,9 @@
             if (isRankValue(v)) {
                 const p = n.parentElement;
                 const ctx = p?.parentElement ? (p.parentElement.textContent || '') : (p?.textContent || '');
-                if (/your\s+position/i.test(ctx)) return v;
+                if (/(?:your|my)\s+(?:position|place|rank)/i.test(ctx)) return v;
             }
-            const inlineM = v.match(/^your\s+position\s*:\s*(-|—|100\+|\d{1,3})$/i);
+            const inlineM = v.match(/^(?:your|my)\s+(?:position|place|rank)\s*:\s*(-|—|100\+|\d{1,3})$/i);
             if (inlineM) return inlineM[1];
         }
         return '';
@@ -6238,6 +6256,9 @@
         const clearCustomUserRow = () => {
             closeTraderPopover();
             document.querySelectorAll('.qx-custom-user-row').forEach(r => r.remove());
+            if (container && container.querySelectorAll) {
+                container.querySelectorAll('.qx-custom-user-row').forEach(r => r.remove());
+            }
             rows.forEach(r => {
                 if (r.rankTextNode && r.rankTextNode.nodeValue.trim() !== String(r.origRank)) {
                     r.rankTextNode.nodeValue = String(r.origRank);
@@ -6374,13 +6395,13 @@
                     nextSiblingVal = nt;
                     break;
                 }
-                if (nextSiblingVal.includes('$') && (/\$\s*[\d,]+(?:\.\d+)?/.test(nextSiblingVal) || /[\d,]+(?:\.\d+)?\s*\$/.test(nextSiblingVal) || /^[+-]?\$$/.test(nextSiblingVal))) {
+                if (nextSiblingVal && /[$€£₹৳]/.test(nextSiblingVal) && (/[$€£₹৳]\s*[\d,]+(?:\.\d+)?/.test(nextSiblingVal) || /[\d,]+(?:\.\d+)?\s*[$€£₹৳]/.test(nextSiblingVal) || /^[+-]?[$€£₹৳]$/.test(nextSiblingVal))) {
                     nodeCur.nodeValue = '';
                     continue;
                 }
             }
 
-            if (t.includes('$') && (/\$\s*[\d,]+(?:\.\d+)?/.test(t) || /[\d,]+(?:\.\d+)?\s*\$/.test(t))) {
+            if (/[$€£₹৳]/.test(t) && (/[$€£₹৳]\s*[\d,]+(?:\.\d+)?/.test(t) || /[\d,]+(?:\.\d+)?\s*[$€£₹৳]/.test(t))) {
                 if (t !== formattedProfit) {
                     nodeCur.nodeValue = formattedProfit;
                 }
@@ -6566,6 +6587,7 @@
                 best = cur;
                 const role = cur.getAttribute ? cur.getAttribute('role') : '';
                 if (cur.tagName === 'LI' || role === 'menuitem' || role === 'option') break;
+                if ((cur.tagName === 'BUTTON' || cur.tagName === 'A' || cur.tagName === 'LABEL') && /[$€£₹৳]/.test(txt)) break;
             }
             cur = cur.parentElement;
         }
@@ -6777,7 +6799,7 @@
                 if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
                 const demoRadio = demoRow ? demoRow.querySelector('input[type="radio"]') : null;
                 if (demoRadio && demoRadio.checked) demoRadio.checked = false;
-                const liveRow = (demoRow?.closest('.grOBD, .p0Ijl') || document).querySelector('[data-qx-account="live"]');
+                const liveRow = (demoRow?.closest('.grOBD, .p0Ijl, [role="menu"], [role="listbox"], [class*="usermenu" i], [class*="dropdown" i], [class*="popover" i]') || document).querySelector('[data-qx-account="live"]');
                 const liveRadio = liveRow ? liveRow.querySelector('input[type="radio"]') : null;
                 if (liveRadio && !liveRadio.checked) liveRadio.checked = true;
                 return false;
@@ -6785,7 +6807,7 @@
 
             if (isStickyDemoActive()) {
                 const liveRow = target.closest('[data-qx-account="live"]');
-                const liveAnchor = target.closest('.grOBD a[data-qx-orig-live-href], .p0Ijl a[data-qx-orig-live-href], .grOBD a[href*="/trade"], .p0Ijl a[href*="/trade"]');
+                const liveAnchor = target.closest('.grOBD a[data-qx-orig-live-href], .p0Ijl a[data-qx-orig-live-href], .grOBD a[href*="/trade"], .p0Ijl a[href*="/trade"], [role="menu"] a[href*="/trade"], [class*="dropdown" i] a[href*="/trade"]');
                 if (liveRow || liveAnchor) {
                     if (isAllowedDemoEditButton(target)) return;
                     if (ev.cancelable) ev.preventDefault();
@@ -6905,9 +6927,12 @@
                     return { textNode, row, idx, hasDailyLimit, hasLiveHint, hasDemoHint };
                 });
             } else {
-                const listItems = [...dropdownScope.querySelectorAll('li, li.RDtBn, li[class*="RdTBn"], [role="menuitem"], [role="option"]')].filter(
-                    li => !li.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')
-                );
+                const listItems = [...dropdownScope.querySelectorAll('li, li.RDtBn, li[class*="RdTBn"], [role="menuitem"], [role="option"], button, a, label')].filter(li => {
+                    if (li.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) return false;
+                    const rt = (li.textContent || '').trim();
+                    if (!rt || rt.length > 220 || (/live\s+account/i.test(rt) && /demo\s+account/i.test(rt))) return false;
+                    return (li.tagName !== 'BUTTON' && li.tagName !== 'A' && li.tagName !== 'LABEL') || /\b(live|demo)\s+account\b/i.test(rt) || (/\b(live|demo)\b/i.test(rt) && /[$€£₹৳]/.test(rt));
+                });
                 if (listItems.length >= 2) {
                     rows = listItems.map((row, idx) => {
                         const rowText = row.textContent || '';
@@ -7048,7 +7073,7 @@
         const balFontPx = isDesktop ? '13px' : '12.5px';
         const level = getLevel(balance);
 
-        const candidateBoxes = document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger, [class*="usermenu" i], header [class*="user" i], header [class*="account" i], header [class*="balance" i], header [role="button"], header button, header a');
+        const candidateBoxes = document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger, [class*="usermenu" i], header [class*="trigger" i], header [class*="user" i], header [class*="account" i], header [class*="balance" i], header [role="button"], header button, header a');
         candidateBoxes.forEach(box => {
             if (!box || box.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
             if (isDropdownAccountNode(box)) return;
@@ -7065,7 +7090,7 @@
             const hasAccessibleShadow = Boolean(innerShadow);
             if (innerShadow) sanitizeShadowRootNow(innerShadow);
             if (!hasAccessibleShadow && !hasMixedDropdown) {
-                if (!isExplicitBox && (!/\b(demo|live)(\s+account)?\b/i.test(rawText) || !/\$\s*[\d,]/.test(rawText))) return;
+                if (!isExplicitBox && (!/\b(demo|live)(\s+account)?\b/i.test(rawText) || !/[$€£₹৳]\s*[\d,]|[\d,]\s*[$€£₹৳]/.test(rawText))) return;
                 if (!/\b(demo|live)(\s+account)?\b/i.test(rawText) && !box.querySelector('svg.icon-academic, svg.qx-level-icon')) return;
                 applyLevelSvgToContainer(box, level, false);
             }
@@ -7596,7 +7621,9 @@
     function syncTriggerNodesFast(balanceOverride) {
         if (window.__qxExtPaused) return;
         discoverHeaderUsermenuShadows(false);
-        const triggers = [...document.querySelectorAll('qx-usermenu-trigger')];
+        const triggerSet = new Set(document.querySelectorAll('qx-usermenu-trigger'));
+        trackedShadowRoots.forEach(sr => { if (sr && sr.host && sr.host.isConnected !== false && !isPageRootTag(sr.host)) triggerSet.add(sr.host); });
+        const triggers = [...triggerSet];
         const processedShadows = new Set();
         triggers.forEach(trigger => {
             if (!trigger.classList.contains('qx-ready')) trigger.classList.add('qx-ready');
@@ -8182,7 +8209,7 @@
             try {
                 const bal = getBalance();
                 syncTriggerNodesFast(bal);
-                if (document.querySelector('.grOBD, .p0Ijl, li.RDtBn, li[class*="RdTBn"]')) {
+                if (document.querySelector('.grOBD, .p0Ijl, li.RDtBn, li[class*="RdTBn"], [role="menu"], [role="listbox"], [class*="usermenu" i]')) {
                     fixAccountAndIcon(bal);
                     fixBalancesAndUI(bal);
                 }
@@ -8273,7 +8300,7 @@
             const el = t && t.nodeType === 1 ? t : t?.parentElement;
             if (!el || el.id === 'qx-shadow-anti-demo' || !el.closest || el.closest(IGNORED_MUTATION_SEL)) continue;
 
-            if (el.closest('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [data-qx-account], .RujZE, input.r29tN, qx-usermenu-trigger, .uoy2n, .v2KPX, .QE4Zb, [role="menu"]')) {
+            if (el.closest('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [data-qx-account], .RujZE, input.r29tN, qx-usermenu-trigger, .uoy2n, .v2KPX, .QE4Zb, [role="menu"], [role="listbox"], [class*="usermenu" i], [class*="dropdown" i], [class*="popover" i]')) {
                 hasUrgentAccountUi = true;
                 hasRelevant = true;
                 if (m.type === 'attributes') {
@@ -8309,8 +8336,8 @@
                             hasRelevant = true;
                         }
                         if (
-                            added.matches?.('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], .RujZE, input.r29tN, qx-usermenu-trigger, [role="menu"]') ||
-                            added.querySelector?.('.grOBD, .p0Ijl, ul[class*="account" i], qx-usermenu-trigger, [role="menu"]')
+                            added.matches?.('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], .RujZE, input.r29tN, qx-usermenu-trigger, [role="menu"], [role="listbox"], [class*="usermenu" i], [class*="dropdown" i], [class*="popover" i]') ||
+                            added.querySelector?.('.grOBD, .p0Ijl, ul[class*="account" i], qx-usermenu-trigger, [role="menu"], [role="listbox"], [class*="usermenu" i]')
                         ) {
                             hasUrgentAccountUi = true;
                             hasRelevant = true;
@@ -8407,7 +8434,7 @@
                         }, 300);
                     }
                 } else if (hasUrgentAccountUi) {
-                    const hasOpenDropdown = Boolean(cachedDropdownScopes.some(s => s && s.isConnected) || document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [class*="usermenu" i], [role="menu"], [role="listbox"]'));
+                    const hasOpenDropdown = Boolean(cachedDropdownScopes.some(s => s && s.isConnected) || document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [class*="usermenu" i], [role="menu"], [role="listbox"], [role="dialog"], [class*="dropdown" i], [class*="popover" i]'));
                     if (hasOpenDropdown) {
                         if (nowObs - qxLastUrgentAcctSyncAt >= 90) {
                             qxLastUrgentAcctSyncAt = nowObs;
