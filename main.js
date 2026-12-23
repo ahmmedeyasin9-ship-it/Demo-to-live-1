@@ -720,15 +720,99 @@
     }
 
     const trackedShadowRoots = new Set();
+    const allCapturedShadows = new Set();
+    const NON_TRIGGER_ROOT_TAGS = { BODY: 1, HTML: 1, MAIN: 1, NAV: 1, ASIDE: 1, FOOTER: 1, SECTION: 1 };
+    function isPageRootTag(el) {
+        if (!el || el.nodeType !== 1) return true;
+        const tn = el.tagName || '';
+        return Boolean(NON_TRIGGER_ROOT_TAGS[tn] || el.id === 'root' || el.id === 'app');
+    }
+    function recordCapturedShadowCandidate(sr) {
+        if (!sr || sr.nodeType !== 11) return;
+        const h = sr.host;
+        if (h && isPageRootTag(h) && h.tagName !== 'HEADER') return;
+        if (allCapturedShadows.size >= 48 && !allCapturedShadows.has(sr)) {
+            const first = allCapturedShadows.values().next().value;
+            if (first && !trackedShadowRoots.has(first)) allCapturedShadows.delete(first);
+        }
+        allCapturedShadows.add(sr);
+    }
+    function shadowLooksLikeAccountTrigger(sr) {
+        if (!sr || sr.nodeType !== 11) return false;
+        const h = sr.host;
+        if (h && h.localName === 'qx-usermenu-trigger') return true;
+        if (h && h.closest && h.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) return false;
+        try {
+            const txt = stripZeroWidth(sr.textContent || '').trim();
+            if (!txt || txt.length > 260) return false;
+            const hasLbl = /\b(?:demo|live)(?:\s+account)?\b/i.test(txt);
+            const hasMoney = /[$€£₹৳]\s*[\d,]+|[\d,]+\s*[$€£₹৳]/.test(txt);
+            if (hasLbl && hasMoney) return true;
+            if (h && h.closest && h.closest('header, .header, [class*="header" i]')) {
+                if (hasLbl || (hasMoney && Boolean(sr.querySelector?.('.name, .balance, [class*="balance" i], [class*="name" i]')))) return true;
+            }
+            if (sr.querySelector && sr.querySelector('qx-usermenu-trigger')) return true;
+        } catch (e) {}
+        return false;
+    }
+    let lastShadowDiscoveryAt = 0;
+    function discoverHeaderUsermenuShadows(force) {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (!force && now - lastShadowDiscoveryAt < 350) return;
+        lastShadowDiscoveryAt = now;
+        try {
+            for (const sr of allCapturedShadows) {
+                if (!sr || trackedShadowRoots.has(sr)) continue;
+                if (sr.host && sr.host.isConnected === false) {
+                    allCapturedShadows.delete(sr);
+                    continue;
+                }
+                if (shadowLooksLikeAccountTrigger(sr)) {
+                    recordTrackedShadowRoot(sr, sr.host);
+                    attachShadowObserver(sr);
+                }
+            }
+            const hdrs = document.querySelectorAll('header, .header, [class*="header" i]');
+            for (let hi = 0; hi < hdrs.length && hi < 4; hi++) {
+                const hdr = hdrs[hi];
+                if (!hdr || hdr.closest?.('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) continue;
+                const hSr = hdr.shadowRoot || hdr.__zeroxShadowRoot;
+                if (hSr) {
+                    recordCapturedShadowCandidate(hSr);
+                    if (!trackedShadowRoots.has(hSr) && shadowLooksLikeAccountTrigger(hSr)) {
+                        recordTrackedShadowRoot(hSr, hdr);
+                        attachShadowObserver(hSr);
+                    }
+                }
+                const els = hdr.querySelectorAll('*');
+                const cap = Math.min(els.length, 80);
+                for (let ei = 0; ei < cap; ei++) {
+                    const el = els[ei];
+                    const sr = el && (el.shadowRoot || el.__zeroxShadowRoot || (window.__qxShadowMap && window.__qxShadowMap.get(el)));
+                    if (!sr) continue;
+                    recordCapturedShadowCandidate(sr);
+                    if (!trackedShadowRoots.has(sr) && shadowLooksLikeAccountTrigger(sr)) {
+                        recordTrackedShadowRoot(sr, el);
+                        attachShadowObserver(sr);
+                    }
+                }
+            }
+        } catch (e) {}
+    }
     function isHeaderTriggerOrAncestor(el) {
         if (!el || el.nodeType !== 1) return false;
         try {
-            const tn = el.tagName || '';
-            if (tn === 'BODY' || tn === 'HTML' || tn === 'MAIN' || tn === 'HEADER' || tn === 'NAV' || tn === 'ASIDE' || tn === 'FOOTER' || tn === 'SECTION') return false;
-            if (el.id === 'root' || el.id === 'app') return false;
             if (el.localName === 'qx-usermenu-trigger') return true;
+            const tn = el.tagName || '';
+            if (NON_TRIGGER_ROOT_TAGS[tn] || tn === 'HEADER') return false;
+            if (el.id === 'root' || el.id === 'app') return false;
             if (el.closest && el.closest('qx-usermenu-trigger')) return true;
             if (el.childElementCount <= 4 && el.querySelector && el.querySelector('qx-usermenu-trigger')) return true;
+            if (/^qx-.*(?:user|menu|account|balance|header|trigger)/i.test(el.localName || '')) return true;
+            if (el.closest && el.closest('header, .header, [class*="header" i]')) {
+                const sr = el.shadowRoot || el.__zeroxShadowRoot;
+                if (sr && shadowLooksLikeAccountTrigger(sr)) return true;
+            }
             if (typeof el.getRootNode === 'function') {
                 const rn = el.getRootNode();
                 if (rn && rn.nodeType === 11 && rn.host) {
@@ -743,6 +827,7 @@
     function recordTrackedShadowRoot(sr, hostEl) {
         if (!sr) return;
         trackedShadowRoots.add(sr);
+        allCapturedShadows.add(sr);
         try {
             const h = hostEl || sr.host;
             if (h) {
@@ -754,7 +839,7 @@
                     pageWin.__qxShadowMap.set(h, sr);
                 }
             }
-            if (!h || h.localName === 'qx-usermenu-trigger' || !window.__qxUsermenuShadow) {
+            if (!h || h.localName === 'qx-usermenu-trigger' || shadowLooksLikeAccountTrigger(sr) || !window.__qxUsermenuShadow) {
                 window.__qxUsermenuShadow = sr;
                 if (pageWin && pageWin !== window) pageWin.__qxUsermenuShadow = sr;
             }
@@ -1428,8 +1513,15 @@
                         wObj.Element.prototype.attachShadow = function (init) {
                             const shadow = wObj.Element.prototype.__zeroxOrigAttach.call(this, Object.assign({}, init || {}, { mode: 'open' }));
                             this.__zeroxShadowRoot = shadow;
+                            recordCapturedShadowCandidate(shadow);
                             if (this.localName === 'qx-usermenu-trigger' || isHeaderTriggerOrAncestor(this)) {
                                 onShadowCap(shadow, this);
+                            } else if (!isPageRootTag(this)) {
+                                setTimeout(() => {
+                                    if (!window.__qxExtPaused && !trackedShadowRoots.has(shadow) && shadowLooksLikeAccountTrigger(shadow)) {
+                                        onShadowCap(shadow, this);
+                                    }
+                                }, 60);
                             }
                             return shadow;
                         };
@@ -3310,6 +3402,7 @@
 
     function getBalance() {
         const preferDemo = isStickyDemoActive();
+        discoverHeaderUsermenuShadows(false);
         const triggers = [...document.querySelectorAll('qx-usermenu-trigger')];
         if (triggers.length > 1) {
             triggers.sort((a, b) => {
@@ -3376,12 +3469,13 @@
             }
         }
 
-        const headerCandidates = document.querySelectorAll('.zt1hG, .RyAkb .uoy2n, .uoy2n, .QE4Zb, .v2KPX, header [class*="balance"], header button, header [role="button"], header a');
+        const headerCandidates = document.querySelectorAll('.zt1hG, .RyAkb .uoy2n, .uoy2n, .QE4Zb, .v2KPX, header [class*="balance" i], header [class*="account" i], header [class*="user" i], header button, header [role="button"], header a');
         for (const el of headerCandidates) {
             if (el.closest('.qx-live-trigger-proxy, .grOBD, [data-qx-account], #settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal')) continue;
             const text = (el.textContent || '').trim();
-            if (!text.includes('$') || /daily limit|deposit/i.test(text)) continue;
-            const n = parseDollarAmount(text);
+            if (!/[$€£₹৳]/.test(text) || /daily limit|deposit/i.test(text)) continue;
+            const normText = text.replace(/[€£₹৳]/g, '$');
+            const n = parseDollarAmount(normText);
             if (n !== null && Number.isFinite(n)) {
                 lastValidBalance = n;
                 return n;
@@ -3668,12 +3762,12 @@
 
     function isLeaderboardCardElement(el, allowTitleOverlap) {
         if (!el || !el.isConnected) return false;
-        if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay, .qx-custom-trader-popover')) return false;
-        const t = (el.textContent || '').trim();
-        if (t.length === 0 || t.length > 360 || !t.includes('$') || !/your\s+position/i.test(t)) return false;
+        if (el.closest && el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay, .qx-custom-trader-popover')) return false;
+        const t = stripZeroWidth(el.textContent || '').trim();
+        if (t.length === 0 || t.length > 480 || !/[$€£₹৳]/.test(t) || !/(?:your|my)\s+(?:position|place|rank)/i.test(t)) return false;
         if (!allowTitleOverlap && /leader\s*board/i.test(t)) return false;
         if (/how\s+does\s+this\s+rating/i.test(t)) return false;
-        const dollarCount = (t.match(/\$\s*[\d,]+(?:\.\d+)?/g) || []).length;
+        const dollarCount = (t.match(/[$€£₹৳]\s*[\d,]+(?:\.\d+)?|[\d,]+(?:\.\d+)?\s*[$€£₹৳]/g) || []).length;
         if (dollarCount > 2) return false;
         return true;
     }
@@ -3684,19 +3778,40 @@
         }
         cachedLeaderboardCard = null;
         const now = performance.now();
-        if (!force && now - lastLeaderboardCardScanAt < 1500) return null;
+        if (!force && now - lastLeaderboardCardScanAt < 1200) return null;
         lastLeaderboardCardScanAt = now;
 
-        const scopedHosts = document.querySelectorAll('aside, [class*="leader" i], [class*="rating" i], [class*="aside" i], [class*="sidebar" i], [class*="drawer" i], [role="dialog"]');
+        const searchRoots = [document];
+        const addRoot = (sr) => {
+            if (sr && sr.nodeType === 11 && !searchRoots.includes(sr)) searchRoots.push(sr);
+        };
+        allCapturedShadows.forEach(addRoot);
+        trackedShadowRoots.forEach(addRoot);
+        try {
+            const hostCands = document.querySelectorAll('aside, [role="complementary"], [role="dialog"], [class*="leader" i], [class*="rating" i], [class*="tournament" i], [class*="drawer" i], [class*="sidebar" i], [class*="panel" i]');
+            for (let hi = 0; hi < hostCands.length && hi < 40; hi++) {
+                const hc = hostCands[hi];
+                addRoot(hc.shadowRoot || hc.__zeroxShadowRoot);
+            }
+            const customEls = document.body ? document.body.querySelectorAll('*') : [];
+            let customChecked = 0;
+            for (let ci = 0; ci < customEls.length && customChecked < 40; ci++) {
+                const ce = customEls[ci];
+                if (!ce || !ce.localName || ce.localName.indexOf('-') === -1) continue;
+                customChecked++;
+                addRoot(ce.shadowRoot || ce.__zeroxShadowRoot);
+            }
+        } catch (e) {}
+
         let best = null;
         let bestLen = Infinity;
-        for (let h = 0; h < scopedHosts.length; h++) {
-            const host = scopedHosts[h];
+        const scanHost = (host) => {
+            if (!host) return;
             if (isLeaderboardCardElement(host, false)) {
                 const len = (host.textContent || '').length;
                 if (len < bestLen) { best = host; bestLen = len; }
             }
-            const divs = host.querySelectorAll('div, section');
+            const divs = host.querySelectorAll ? host.querySelectorAll('div, section, article') : [];
             for (let i = 0; i < divs.length && i < 400; i++) {
                 const el = divs[i];
                 if (el.childElementCount > 60) continue;
@@ -3704,31 +3819,48 @@
                 const len = (el.textContent || '').length;
                 if (len < bestLen) { best = el; bestLen = len; }
             }
+        };
+
+        for (let ri = 0; ri < searchRoots.length; ri++) {
+            const root = searchRoots[ri];
+            if (!root || typeof root.querySelectorAll !== 'function') continue;
+            if (root !== document) {
+                scanHost(root);
+                if (best) break;
+            }
+            const scopedHosts = root.querySelectorAll('aside, [role="complementary"], [role="dialog"], [class*="leader" i], [class*="rating" i], [class*="tournament" i], [class*="aside" i], [class*="sidebar" i], [class*="drawer" i], [class*="panel" i]');
+            for (let h = 0; h < scopedHosts.length; h++) {
+                scanHost(scopedHosts[h]);
+            }
         }
         let sawYourPosText = false;
-        if (!best && document.body) {
-            const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-            let tn;
-            while ((tn = tw.nextNode())) {
-                const v = tn.nodeValue;
-                if (!v || !/your\s+position/i.test(v)) continue;
-                sawYourPosText = true;
-                let cur = tn.parentElement;
-                for (let step = 0; step < 6 && cur && cur !== document.body; step++) {
-                    if (isLeaderboardCardElement(cur, false)) {
-                        const len = (cur.textContent || '').length;
-                        if (len < bestLen) { best = cur; bestLen = len; }
-                    }
-                    cur = cur.parentElement;
-                }
-                if (!best) {
-                    cur = tn.parentElement;
-                    for (let step = 0; step < 6 && cur && cur !== document.body; step++) {
-                        if (isLeaderboardCardElement(cur, true)) {
+        if (!best) {
+            const walkerRoots = [document.body, ...searchRoots.filter(r => r !== document)].filter(Boolean);
+            for (let wi = 0; wi < walkerRoots.length && !best; wi++) {
+                const wRoot = walkerRoots[wi];
+                const tw = document.createTreeWalker(wRoot, NodeFilter.SHOW_TEXT, null, false);
+                let tn;
+                while ((tn = tw.nextNode())) {
+                    const v = tn.nodeValue;
+                    if (!v || !/(?:your|my)\s+(?:position|place|rank)/i.test(v)) continue;
+                    sawYourPosText = true;
+                    let cur = tn.parentElement;
+                    for (let step = 0; step < 6 && cur && cur !== document.body && cur !== wRoot; step++) {
+                        if (isLeaderboardCardElement(cur, false)) {
                             const len = (cur.textContent || '').length;
                             if (len < bestLen) { best = cur; bestLen = len; }
                         }
                         cur = cur.parentElement;
+                    }
+                    if (!best) {
+                        cur = tn.parentElement;
+                        for (let step = 0; step < 6 && cur && cur !== document.body && cur !== wRoot; step++) {
+                            if (isLeaderboardCardElement(cur, true)) {
+                                const len = (cur.textContent || '').length;
+                                if (len < bestLen) { best = cur; bestLen = len; }
+                            }
+                            cur = cur.parentElement;
+                        }
                     }
                 }
             }
@@ -6221,7 +6353,7 @@
         let tNode;
         while ((tNode = cardTextWalker.nextNode())) {
             const val = tNode.nodeValue || '';
-            if (/your\s+position/i.test(val) && val.trim() !== 'Your position:' && !/^(your\s+position\s*:)\s*(-|—|100\+|\d{1,3})$/i.test(val.trim())) {
+            if (/(?:your|my)\s+(?:position|place|rank)/i.test(val) && !/^(?:your|my)\s+(?:position|place|rank)\s*:$/i.test(val.trim()) && !/^(?:your|my)\s+(?:position|place|rank)\s*:\s*(?:-|—|100\+|\d{1,3})$/i.test(val.trim())) {
                 tNode.nodeValue = 'Your position:';
             }
             cardNodes.push(tNode);
@@ -6288,7 +6420,7 @@
             } else if (
                 !nameElFound &&
                 t.length <= 60 &&
-                !/^(?:your\s+position\s*:?|leader\s*board|of\s+the\s+day|how\s+does.*|:|standard:?|pro:?|vip:?)$/i.test(t) &&
+                !/^(?:(?:your|my)\s+(?:position|place|rank)\s*:?(?:\s*(?:-|—|100\+|\d{1,3}))?|leader\s*board|of\s+the\s+day|how\s+does.*|:|standard:?|pro:?|vip:?)$/i.test(t) &&
                 !isRankValue(t) &&
                 !/^:\s*(-|—|100\+|\d{1,3})$/.test(t) &&
                 !/^[-+]?\$?\s*[\d,]+(?:\.\d+)?%?$/.test(t) &&
@@ -6510,39 +6642,58 @@
     }
 
     let lastDropdownFallbackScanAt = 0;
+    let cachedDropdownScopes = [];
     function findAccountDropdownScopes(allowFallbackScan) {
         const scopes = [];
         const addScope = (el) => {
-            if (el && el.isConnected && !el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay') && !scopes.includes(el)) {
+            if (el && el.isConnected && (!el.closest || !el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) && !scopes.includes(el)) {
                 scopes.push(el);
             }
         };
-        document.querySelectorAll('.grOBD, .p0Ijl, ul[class*="account" i], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]').forEach(el => {
-            const txt = el.textContent || '';
-            if (el.matches?.('.grOBD, .p0Ijl') || (/live\s+account/i.test(txt) && (/demo\s+account/i.test(txt) || /daily\s+limit/i.test(txt)))) {
+        if (cachedDropdownScopes.length > 0) {
+            cachedDropdownScopes = cachedDropdownScopes.filter(el => {
+                if (!el || !el.isConnected) return false;
+                const t = el.textContent || '';
+                if (!/live\s+account/i.test(t) && !/demo\s+account/i.test(t)) return false;
                 addScope(el);
-            }
-        });
-        document.querySelectorAll('li.RDtBn, li[class*="RdTBn"]').forEach(li => addScope(li.parentElement));
-        if (scopes.length === 0 && allowFallbackScan) {
-            const now = performance.now();
-            if (now - lastDropdownFallbackScanAt >= 250) {
-                lastDropdownFallbackScanAt = now;
-                const cand = document.querySelectorAll('ul, [role="menu"], [role="dialog"], [class*="dropdown" i], [class*="popover" i], div');
-                for (let i = 0; i < cand.length && i < 2000; i++) {
-                    const el = cand[i];
-                    if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
-                    if (el.querySelector && el.querySelector('qx-usermenu-trigger')) continue;
-                    const txt = el.textContent || '';
-                    if (txt.length < 800 && /live\s+account/i.test(txt) && (/demo\s+account/i.test(txt) || /daily\s+limit/i.test(txt))) {
-                        if (el.tagName === 'DIV' && [...el.children].some(ch => /live\s+account/i.test(ch.textContent || '') && /demo\s+account/i.test(ch.textContent || ''))) {
-                            continue;
-                        }
-                        addScope(el);
+                return true;
+            });
+        }
+        const searchRoots = [document];
+        allCapturedShadows.forEach(sr => { if (sr && !searchRoots.includes(sr)) searchRoots.push(sr); });
+        trackedShadowRoots.forEach(sr => { if (sr && !searchRoots.includes(sr)) searchRoots.push(sr); });
+        const dropSel = '.grOBD, .p0Ijl, ul[class*="account" i], [class*="usermenu" i], [role="menu"], [role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper], [class*="popover" i], [class*="dropdown" i]';
+        for (let ri = 0; ri < searchRoots.length; ri++) {
+            const root = searchRoots[ri];
+            if (!root || typeof root.querySelectorAll !== 'function') continue;
+            root.querySelectorAll(dropSel).forEach(el => {
+                const txt = el.textContent || '';
+                if (txt.length > 1400) return;
+                if (el.matches?.('.grOBD, .p0Ijl') || (/live\s+account/i.test(txt) && (/demo\s+account/i.test(txt) || /daily\s+limit/i.test(txt)))) {
+                    addScope(el);
+                }
+            });
+            root.querySelectorAll('li.RDtBn, li[class*="RdTBn"]').forEach(li => addScope(li.parentElement));
+        }
+        const now = performance.now();
+        if (scopes.length === 0 && (allowFallbackScan ? (now - lastDropdownFallbackScanAt >= 200) : (now - lastDropdownFallbackScanAt >= 550))) {
+            lastDropdownFallbackScanAt = now;
+            const cand = document.querySelectorAll('ul, [role="menu"], [role="listbox"], [role="dialog"], [class*="dropdown" i], [class*="popover" i], [class*="menu" i]');
+            for (let i = 0; i < cand.length && i < 600; i++) {
+                const el = cand[i];
+                if (el.closest && el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
+                if (el.childElementCount > 40) continue;
+                if (el.querySelector && el.querySelector('qx-usermenu-trigger')) continue;
+                const txt = el.textContent || '';
+                if (txt.length < 900 && /live\s+account/i.test(txt) && (/demo\s+account/i.test(txt) || /daily\s+limit/i.test(txt))) {
+                    if (el.tagName === 'DIV' && [...el.children].some(ch => /live\s+account/i.test(ch.textContent || '') && /demo\s+account/i.test(ch.textContent || ''))) {
+                        continue;
                     }
+                    addScope(el);
                 }
             }
         }
+        if (scopes.length > 0) cachedDropdownScopes = scopes.slice(0, 6);
         return scopes;
     }
 
@@ -6897,7 +7048,7 @@
         const balFontPx = isDesktop ? '13px' : '12.5px';
         const level = getLevel(balance);
 
-        const candidateBoxes = document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger, header [class*="user" i], header [class*="account" i], header [class*="balance" i], header button, header a');
+        const candidateBoxes = document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger, [class*="usermenu" i], header [class*="user" i], header [class*="account" i], header [class*="balance" i], header [role="button"], header button, header a');
         candidateBoxes.forEach(box => {
             if (!box || box.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
             if (isDropdownAccountNode(box)) return;
@@ -7444,6 +7595,7 @@
 
     function syncTriggerNodesFast(balanceOverride) {
         if (window.__qxExtPaused) return;
+        discoverHeaderUsermenuShadows(false);
         const triggers = [...document.querySelectorAll('qx-usermenu-trigger')];
         const processedShadows = new Set();
         triggers.forEach(trigger => {
@@ -7593,6 +7745,9 @@
 
         const desiredHeaderWord = getDesiredHeaderLabel(null, document.querySelector('qx-usermenu-trigger'));
         try {
+            trackedShadowRoots.forEach(sr => {
+                if (sr) sanitizeShadowRootNow(sr);
+            });
             document.querySelectorAll('header, .v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger').forEach(hdrEl => {
                 if (!hdrEl || hdrEl.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
                 const isTrig = hdrEl.localName === 'qx-usermenu-trigger';
@@ -7613,8 +7768,9 @@
             while ((node = walker.nextNode())) {
                 const txt = node.nodeValue;
                 if (!txt || (txt.indexOf('d') === -1 && txt.indexOf('D') === -1)) continue;
-                const isSplitDemo = txt.length <= 24 && /^\s*d\s*e\s*m\s*o\s*$/i.test(txt);
-                const hasDemoTxt = txt.indexOf('demo') !== -1 || txt.indexOf('DEMO') !== -1 || txt.indexOf('Demo') !== -1;
+                const cleanTxt = stripZeroWidth(txt);
+                const isSplitDemo = cleanTxt.length <= 24 && /^\s*d\s*e\s*m\s*o\s*$/i.test(cleanTxt);
+                const hasDemoTxt = /demo/i.test(cleanTxt);
                 if (!isSplitDemo && !hasDemoTxt) continue;
                 const parent = node.parentElement;
                 if (parent && (parent.closest('[data-qx-account="demo"], .grOBD, .p0Ijl, .qx-fake-tx-container, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-custom-trader-popover') || isDropdownAccountNode(parent))) {
@@ -8065,8 +8221,21 @@
         };
         const onTriggerInteract = (ev) => {
             if (window.__qxExtPaused) return;
-            const t = ev.target && ev.target.closest ? ev.target.closest('qx-usermenu-trigger, .qx-live-trigger-proxy, .uoy2n, .QE4Zb, .v2KPX') : null;
-            if (!t) return;
+            const path = typeof ev.composedPath === 'function' ? ev.composedPath() : null;
+            let hitTrig = false;
+            if (path && path.length) {
+                for (let pi = 0; pi < path.length && pi < 10; pi++) {
+                    const pn = path[pi];
+                    if (pn && pn.nodeType === 1 && (pn.localName === 'qx-usermenu-trigger' || pn.matches?.('.qx-live-trigger-proxy, .uoy2n, .QE4Zb, .v2KPX, [class*="usermenu" i]') || (pn.tagName === 'HEADER' && /[$€£₹৳]/.test(ev.target?.textContent || '')))) {
+                        hitTrig = true;
+                        break;
+                    }
+                }
+            }
+            if (!hitTrig) {
+                const t = ev.target && ev.target.closest ? ev.target.closest('qx-usermenu-trigger, .qx-live-trigger-proxy, .uoy2n, .QE4Zb, .v2KPX, [class*="usermenu" i], header') : null;
+                if (!t) return;
+            }
             clearTimerList(resyncBurstTimers);
             requestAnimationFrame(syncAccountDropdownNow);
             [24, 90, 260].forEach(ms => {
@@ -8174,7 +8343,7 @@
                                 hasRelevant = true;
                                 break;
                             }
-                            if (PROMO_BANNER_RE.test(txt) || /your\s+position|leader\s*board|of\s+the\s+day/i.test(txt)) {
+                            if (PROMO_BANNER_RE.test(txt) || /(?:your|my)\s+(?:position|place|rank)|leader\s*board|of\s+the\s+day/i.test(txt)) {
                                 hasUrgentPromoOrLb = true;
                                 hasRelevant = true;
                             } else if (/transaction\s*id|payment\s*system|no\s+(?:transactions|operations|payments)|don.?t\s+have\s+(?:any\s+)?(?:transactions|operations|payments)/i.test(txt)) {
@@ -8238,7 +8407,7 @@
                         }, 300);
                     }
                 } else if (hasUrgentAccountUi) {
-                    const hasOpenDropdown = Boolean(document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [role="menu"]'));
+                    const hasOpenDropdown = Boolean(cachedDropdownScopes.some(s => s && s.isConnected) || document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [class*="usermenu" i], [role="menu"], [role="listbox"]'));
                     if (hasOpenDropdown) {
                         if (nowObs - qxLastUrgentAcctSyncAt >= 90) {
                             qxLastUrgentAcctSyncAt = nowObs;
