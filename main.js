@@ -725,7 +725,7 @@
         try {
             if (el.localName === 'qx-usermenu-trigger') return true;
             if (el.closest && el.closest('qx-usermenu-trigger')) return true;
-            if (el.closest && el.closest('header, .v2KPX, .QE4Zb, .uoy2n') && !el.closest('.grOBD, .p0Ijl, [data-qx-account], li.RDtBn, li[class*="RdTBn"]')) return true;
+            if (el.querySelector && el.querySelector('qx-usermenu-trigger')) return true;
             if (typeof el.getRootNode === 'function') {
                 const rn = el.getRootNode();
                 if (rn && rn.nodeType === 11 && rn.host) {
@@ -948,16 +948,20 @@
     }
 
     const __qxPseudoCheckCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
-    function sanitizeHeaderPseudoAndAttrs(rootContainer, inShadowOrTrigger) {
+    function sanitizeHeaderPseudoAndAttrs(rootContainer, inShadowOrTrigger, visitedShadows) {
         if (!rootContainer) return;
+        const seenSr = visitedShadows || new Set();
         try {
             const nowTs = performance.now();
             const els = [];
-            if (rootContainer.nodeType === 11 && rootContainer.host) els.push(rootContainer.host);
+            if (rootContainer.nodeType === 11) {
+                seenSr.add(rootContainer);
+                if (rootContainer.host) els.push(rootContainer.host);
+            }
             if (rootContainer.nodeType === 1) els.push(rootContainer);
             if (typeof rootContainer.querySelectorAll === 'function') {
                 const sub = rootContainer.querySelectorAll('*');
-                for (let i = 0; i < sub.length && i < 200; i++) els.push(sub[i]);
+                for (let i = 0; i < sub.length && i < 160; i++) els.push(sub[i]);
             }
             const attrKeys = ['data-label', 'data-type', 'data-mode', 'data-account', 'data-account-type', 'data-name', 'aria-label', 'title', 'label'];
             for (let i = 0; i < els.length; i++) {
@@ -968,10 +972,10 @@
                 if (el.closest?.('.grOBD, .p0Ijl, [role="menu"], [role="menuitem"], [role="option"], [data-qx-account], li.RDtBn, li[class*="RdTBn"], .qx-live-trigger-proxy, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) continue;
                 if (!inShadowOrTrigger && isDropdownAccountNode(el)) continue;
 
-                if (tag !== 'svg' && !el.classList.contains('qx-pseudo-demo-hidden')) {
+                if (inShadowOrTrigger && tag !== 'svg' && !el.classList.contains('qx-pseudo-demo-hidden')) {
                     const clsNow = typeof el.className === 'string' ? el.className : '';
                     const cachedPseudo = __qxPseudoCheckCache ? __qxPseudoCheckCache.get(el) : null;
-                    if (!cachedPseudo || cachedPseudo.cls !== clsNow || (nowTs - cachedPseudo.ts) >= 1800) {
+                    if (!cachedPseudo || cachedPseudo.cls !== clsNow || (nowTs - cachedPseudo.ts) >= 4000) {
                         if (__qxPseudoCheckCache) __qxPseudoCheckCache.set(el, { cls: clsNow, ts: nowTs });
                         try {
                             const bf = window.getComputedStyle(el, '::before');
@@ -995,18 +999,20 @@
                         if (v && /\bdemo\b/i.test(v)) {
                             const cleanV = stripZeroWidth(v).trim();
                             if (/^demo$/i.test(cleanV)) {
-                                el.setAttribute(k, v === 'demo' ? 'live' : (v === 'Demo' ? 'Live' : 'LIVE'));
+                                const nxt = v === 'demo' ? 'live' : (v === 'Demo' ? 'Live' : 'LIVE');
+                                if (v !== nxt) el.setAttribute(k, nxt);
                             } else if (/^demo\s+account$/i.test(cleanV)) {
-                                el.setAttribute(k, v === v.toLowerCase() ? 'live account' : 'LIVE ACCOUNT');
+                                const nxt = v === v.toLowerCase() ? 'live account' : 'LIVE ACCOUNT';
+                                if (v !== nxt) el.setAttribute(k, nxt);
                             }
                         }
                     }
                 }
 
-                if (el.shadowRoot && el.shadowRoot !== rootContainer) {
+                if (el.shadowRoot && !seenSr.has(el.shadowRoot) && isHeaderTriggerOrAncestor(el)) {
+                    seenSr.add(el.shadowRoot);
                     recordTrackedShadowRoot(el.shadowRoot, el);
                     attachShadowObserver(el.shadowRoot);
-                    sanitizeShadowRootNow(el.shadowRoot);
                 }
             }
         } catch (e) {}
@@ -1100,11 +1106,11 @@
         return false;
     }
 
-    function sanitizeTriggerLightDom(hostEl, desiredLabel) {
+    function sanitizeTriggerLightDom(hostEl, desiredLabel, visitedShadows) {
         if (!hostEl) return;
         try {
             replaceSplitDemoTextRuns(hostEl, desiredLabel, true);
-            sanitizeHeaderPseudoAndAttrs(hostEl, false);
+            sanitizeHeaderPseudoAndAttrs(hostEl, false, visitedShadows);
         } catch (e) {}
     }
 
@@ -1180,13 +1186,14 @@
                 }
             `;
             let st = shadow.querySelector('#qx-shadow-anti-demo');
+            const normCss = (s) => (s || '').replace(/\s+/g, '');
             if (!st) {
                 st = document.createElement('style');
                 st.id = 'qx-shadow-anti-demo';
                 st.textContent = desiredStyle;
                 (Node.prototype.__qxOrigAppendChild || Node.prototype.appendChild).call(shadow, st);
             } else {
-                if (st.textContent !== desiredStyle) st.textContent = desiredStyle;
+                if (normCss(st.textContent) !== normCss(desiredStyle)) st.textContent = desiredStyle;
                 if (!st.parentNode) {
                     (Node.prototype.__qxOrigAppendChild || Node.prototype.appendChild).call(shadow, st);
                 }
@@ -1261,12 +1268,16 @@
                 }
             });
             replaceSplitDemoTextRuns(shadow, desiredLabel, true);
-            sanitizeHeaderPseudoAndAttrs(shadow, true);
+            const seenSrSet = new Set([shadow]);
+            sanitizeHeaderPseudoAndAttrs(shadow, true, seenSrSet);
             if (shadow.host) {
-                sanitizeTriggerLightDom(shadow.host, desiredLabel);
+                sanitizeTriggerLightDom(shadow.host, desiredLabel, seenSrSet);
             }
         } catch (e) {}
         finally {
+            try { shadow.__qxShadowObs?.takeRecords?.(); } catch (e) {}
+            try { shadow.__qxEarlyStyleObsRef?.takeRecords?.(); } catch (e) {}
+            try { window.qxLiveObserver?.takeRecords?.(); } catch (e) {}
             setGlobalShadowSanitizing(false);
         }
         if (shadowBalChanged && parsedShadowBalVal !== null) {
@@ -1300,17 +1311,22 @@
 
     function attachShadowObserver(shadow) {
         if (!shadow) return;
+        if (shadow.__qxShadowObserved) return;
+        shadow.__qxShadowObserved = true;
         recordTrackedShadowRoot(shadow, shadow.host);
+        sanitizeShadowRootNow(shadow);
         queueMicrotask(() => {
             try { if (!window.__qxExtPaused) dedupeHeaderLevelIcons(lastValidBalance); } catch (e) {}
         });
-        if (shadow.__qxShadowObserved) return;
-        shadow.__qxShadowObserved = true;
-        sanitizeShadowRootNow(shadow);
         try {
-            let pending = false;
+            let pendingTimer = null;
+            let burstCount = 0;
+            let burstWindowStart = 0;
+            let cooldownUntil = 0;
             const obs = new MutationObserver((mutations) => {
-                if (window.__qxExtPaused || pending || isGlobalShadowSanitizing()) return;
+                if (window.__qxExtPaused || isGlobalShadowSanitizing()) return;
+                const nowMs = Date.now();
+                if (nowMs < cooldownUntil) return;
                 let hasRealMut = false;
                 for (let i = 0; i < mutations.length && i < 40; i++) {
                     const mt = mutations[i].target;
@@ -1320,21 +1336,33 @@
                     break;
                 }
                 if (!hasRealMut) return;
-                pending = true;
-                queueMicrotask(() => {
+                if (nowMs - burstWindowStart > 600) {
+                    burstWindowStart = nowMs;
+                    burstCount = 1;
+                } else {
+                    burstCount++;
+                    if (burstCount > 12) {
+                        cooldownUntil = nowMs + 1000;
+                        try { obs.takeRecords(); } catch (e) {}
+                        return;
+                    }
+                }
+                if (pendingTimer) return;
+                pendingTimer = setTimeout(() => {
+                    pendingTimer = null;
                     try {
                         if (!window.__qxExtPaused && !isGlobalShadowSanitizing()) sanitizeShadowRootNow(shadow);
                         try { obs.takeRecords(); } catch (e) {}
-                    } finally {
-                        pending = false;
-                    }
-                });
+                    } catch (e) {}
+                }, 40);
             });
+            shadow.__qxShadowObs = obs;
             obs.observe(shadow, {
                 childList: true,
                 subtree: true,
                 characterData: true,
-                attributes: true
+                attributes: true,
+                attributeFilter: ['class', 'data-type', 'data-label', 'data-mode', 'data-account', 'data-account-type', 'aria-label', 'title', 'label']
             });
         } catch (e) {}
     }
@@ -1366,14 +1394,22 @@
                     }
                     if (wObj.Node && wObj.Node.prototype && !wObj.Node.prototype.__zeroxServerShadowInsertHooked) {
                         wObj.Node.prototype.__zeroxServerShadowInsertHooked = true;
+                        const scheduleShadowSync = (sr, hostEl) => {
+                            if (!sr || window.__qxExtPaused || sr.__qxPendingAppendSync) return;
+                            sr.__qxPendingAppendSync = true;
+                            onShadowCap(sr, hostEl);
+                            setTimeout(() => {
+                                sr.__qxPendingAppendSync = false;
+                                if (!window.__qxExtPaused && !isGlobalShadowSanitizing()) sanitizeShadowRootNow(sr);
+                            }, 0);
+                        };
                         const checkAndSyncShadowHost = (targetNode) => {
                             if (!targetNode || window.__qxExtPaused || isGlobalShadowSanitizing()) return;
                             const nt = targetNode.nodeType;
                             if (nt === 11) {
                                 const h = targetNode.host;
-                                if (h && (h.localName === 'qx-usermenu-trigger' || isHeaderTriggerOrAncestor(h))) {
-                                    onShadowCap(targetNode, h);
-                                    sanitizeShadowRootNow(targetNode);
+                                if (h && (h.localName === 'qx-usermenu-trigger' || trackedShadowRoots.has(targetNode))) {
+                                    scheduleShadowSync(targetNode, h);
                                 }
                                 return;
                             }
@@ -1381,14 +1417,14 @@
                             if (targetNode.localName === 'qx-usermenu-trigger') {
                                 captureClosedShadowFromNode(targetNode);
                                 const s = targetNode.shadowRoot || (typeof getAccessibleShadow === 'function' ? getAccessibleShadow(targetNode) : null);
-                                if (s) { onShadowCap(s, targetNode); sanitizeShadowRootNow(s); }
+                                if (s) scheduleShadowSync(s, targetNode);
                                 return;
                             }
                             if (targetNode.childElementCount > 0 && (targetNode.tagName === 'HEADER' || !window.__qxUsermenuShadow)) {
                                 if (targetNode.querySelector?.('qx-usermenu-trigger')) {
                                     captureClosedShadowFromNode(targetNode);
                                     const s = targetNode.shadowRoot || (typeof getAccessibleShadow === 'function' ? getAccessibleShadow(targetNode) : null);
-                                    if (s) { onShadowCap(s, targetNode); sanitizeShadowRootNow(s); }
+                                    if (s) scheduleShadowSync(s, targetNode);
                                 }
                             }
                         };
@@ -1398,13 +1434,15 @@
                                 const r = origApp.apply(this, arguments);
                                 if (window.__qxExtPaused || isGlobalShadowSanitizing()) return r;
                                 const arg0 = arguments[0];
-                                if (arg0 && arg0.id === 'qx-shadow-anti-demo') return r;
-                                if (this.nodeType === 11 || this.localName === 'qx-usermenu-trigger' || (!window.__qxUsermenuShadow && this.tagName === 'HEADER')) {
+                                if (arg0 && (arg0.id === 'qx-shadow-anti-demo' || arg0.nodeType === 3 || arg0.nodeType === 8)) return r;
+                                const aTag = arg0 && arg0.nodeType === 1 ? arg0.localName : '';
+                                if (aTag === 'style' || aTag === 'svg' || aTag === 'path' || aTag === 'use') return r;
+                                if (this.localName === 'qx-usermenu-trigger' || (this.nodeType === 11 && (trackedShadowRoots.has(this) || (this.host && this.host.localName === 'qx-usermenu-trigger')))) {
                                     checkAndSyncShadowHost(this);
                                 }
                                 if (arg0) {
                                     const aNt = arg0.nodeType;
-                                    if (aNt === 11 || (aNt === 1 && (arg0.localName === 'qx-usermenu-trigger' || (!window.__qxUsermenuShadow && arg0.tagName === 'HEADER')))) {
+                                    if (aNt === 11 || (aNt === 1 && (aTag === 'qx-usermenu-trigger' || (!window.__qxUsermenuShadow && aTag === 'header')))) {
                                         checkAndSyncShadowHost(arg0);
                                     }
                                 }
@@ -1417,13 +1455,15 @@
                                 const r = origIns.apply(this, arguments);
                                 if (window.__qxExtPaused || isGlobalShadowSanitizing()) return r;
                                 const arg0 = arguments[0];
-                                if (arg0 && arg0.id === 'qx-shadow-anti-demo') return r;
-                                if (this.nodeType === 11 || this.localName === 'qx-usermenu-trigger' || (!window.__qxUsermenuShadow && this.tagName === 'HEADER')) {
+                                if (arg0 && (arg0.id === 'qx-shadow-anti-demo' || arg0.nodeType === 3 || arg0.nodeType === 8)) return r;
+                                const aTag = arg0 && arg0.nodeType === 1 ? arg0.localName : '';
+                                if (aTag === 'style' || aTag === 'svg' || aTag === 'path' || aTag === 'use') return r;
+                                if (this.localName === 'qx-usermenu-trigger' || (this.nodeType === 11 && (trackedShadowRoots.has(this) || (this.host && this.host.localName === 'qx-usermenu-trigger')))) {
                                     checkAndSyncShadowHost(this);
                                 }
                                 if (arg0) {
                                     const aNt = arg0.nodeType;
-                                    if (aNt === 11 || (aNt === 1 && (arg0.localName === 'qx-usermenu-trigger' || (!window.__qxUsermenuShadow && arg0.tagName === 'HEADER')))) {
+                                    if (aNt === 11 || (aNt === 1 && (aTag === 'qx-usermenu-trigger' || (!window.__qxUsermenuShadow && aTag === 'header')))) {
                                         checkAndSyncShadowHost(arg0);
                                     }
                                 }
@@ -2678,10 +2718,10 @@
                                 }
                                 const r = origM.apply(this, args);
                                 try {
-                                    if (!window.__qxExtPaused && !__qxShadowSanitizing && ctxEl && (ctxEl.localName === 'qx-usermenu-trigger' || ctxEl.classList?.contains('name') || ctxEl.classList?.contains('root'))) {
+                                    if (!window.__qxExtPaused && !isGlobalShadowSanitizing() && ctxEl && (ctxEl.localName === 'qx-usermenu-trigger' || ctxEl.classList?.contains('name') || ctxEl.classList?.contains('root'))) {
                                         const sr = ctxEl.getRootNode?.();
                                         if (sr && sr.nodeType === 11 && sr.host?.localName === 'qx-usermenu-trigger') sanitizeShadowRootNow(sr);
-                                        else if (ctxEl.shadowRoot) sanitizeShadowRootNow(ctxEl.shadowRoot);
+                                        else if (ctxEl.shadowRoot && ctxEl.localName === 'qx-usermenu-trigger') sanitizeShadowRootNow(ctxEl.shadowRoot);
                                     }
                                 } catch (e) {}
                                 return r;
@@ -2804,7 +2844,7 @@
                                     if (this.host && (this.host.localName === 'qx-usermenu-trigger' || isHeaderTriggerOrAncestor(this.host))) {
                                         recordTrackedShadowRoot(this, this.host);
                                         attachShadowObserver(this);
-                                        if (!window.__qxExtPaused && !__qxShadowSanitizing) sanitizeShadowRootNow(this);
+                                        if (!window.__qxExtPaused && !isGlobalShadowSanitizing()) sanitizeShadowRootNow(this);
                                     }
                                     return res;
                                 }
