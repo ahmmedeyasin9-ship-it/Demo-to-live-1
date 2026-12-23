@@ -723,9 +723,12 @@
     function isHeaderTriggerOrAncestor(el) {
         if (!el || el.nodeType !== 1) return false;
         try {
+            const tn = el.tagName || '';
+            if (tn === 'BODY' || tn === 'HTML' || tn === 'MAIN' || tn === 'HEADER' || tn === 'NAV' || tn === 'ASIDE' || tn === 'FOOTER' || tn === 'SECTION') return false;
+            if (el.id === 'root' || el.id === 'app') return false;
             if (el.localName === 'qx-usermenu-trigger') return true;
             if (el.closest && el.closest('qx-usermenu-trigger')) return true;
-            if (el.querySelector && el.querySelector('qx-usermenu-trigger')) return true;
+            if (el.childElementCount <= 4 && el.querySelector && el.querySelector('qx-usermenu-trigger')) return true;
             if (typeof el.getRootNode === 'function') {
                 const rn = el.getRootNode();
                 if (rn && rn.nodeType === 11 && rn.host) {
@@ -1081,29 +1084,50 @@
         }
     }
 
+    let __qxDropNodeCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    let __qxDropNodeCacheTs = 0;
     function isDropdownAccountNode(el) {
         if (!el || el.nodeType !== 1) return false;
+        const nowDrop = Date.now();
+        if (__qxDropNodeCache && nowDrop - __qxDropNodeCacheTs > 350) {
+            __qxDropNodeCache = new WeakMap();
+            __qxDropNodeCacheTs = nowDrop;
+        }
+        if (__qxDropNodeCache) {
+            const hit = __qxDropNodeCache.get(el);
+            if (hit !== undefined) return hit;
+        }
         if (el.closest('.grOBD, .p0Ijl, [role="menu"], [role="menuitem"], [role="option"], [data-qx-account], li.RDtBn, li[class*="RdTBn"]')) {
+            if (__qxDropNodeCache) __qxDropNodeCache.set(el, true);
             return true;
         }
         if (el.closest('qx-usermenu-trigger, .qx-live-trigger-proxy')) {
+            if (__qxDropNodeCache) __qxDropNodeCache.set(el, false);
             return false;
         }
+        let res = false;
         let cur = el;
-        for (let step = 0; step < 8 && cur && cur !== document.body && cur !== document.documentElement; step++) {
-            if (cur.localName === 'qx-usermenu-trigger' || cur.tagName === 'HEADER' || cur.classList?.contains('RyAkb')) return false;
-            if (cur.querySelector && cur.querySelector('qx-usermenu-trigger, .v2KPX, .QE4Zb')) return false;
-            if (cur.tagName === 'LI' && /\b(live|demo)\s+account\b/i.test(cur.textContent || '')) return true;
-            if (cur.querySelector && cur.querySelector('input[type="radio"], .RujZE, a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"]')) {
-                return true;
-            }
+        for (let step = 0; step < 6 && cur && cur !== document.body && cur !== document.documentElement; step++) {
+            const tag = cur.tagName;
+            if (cur.localName === 'qx-usermenu-trigger' || tag === 'HEADER' || tag === 'MAIN' || tag === 'NAV' || tag === 'FOOTER' || tag === 'SECTION' || tag === 'ARTICLE' || cur.id === 'root' || cur.id === 'app' || cur.classList?.contains('RyAkb')) break;
+            if (cur.childElementCount > 40) break;
+            if (cur.childElementCount > 0 && cur.childElementCount <= 12 && cur.querySelector && cur.querySelector('qx-usermenu-trigger, .v2KPX, .QE4Zb')) break;
             const t = cur.textContent || '';
-            if (/daily\s+limit|set\s+limit/i.test(t) || (/\blive\s+account\b/i.test(t) && /\bdemo\s+account\b/i.test(t))) {
-                return true;
+            if (t.length <= 420) {
+                if (tag === 'LI' && /\b(live|demo)\s+account\b/i.test(t)) { res = true; break; }
+                if (/daily\s+limit|set\s+limit/i.test(t) || (/\blive\s+account\b/i.test(t) && /\bdemo\s+account\b/i.test(t))) {
+                    res = true;
+                    break;
+                }
+                if (cur.childElementCount > 0 && cur.childElementCount <= 20 && /(account|demo|live|limit|currency|usd|eur|\$)/i.test(t) && cur.querySelector && cur.querySelector('input[type="radio"], .RujZE, a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"]')) {
+                    res = true;
+                    break;
+                }
             }
             cur = cur.parentElement;
         }
-        return false;
+        if (__qxDropNodeCache) __qxDropNodeCache.set(el, res);
+        return res;
     }
 
     function sanitizeTriggerLightDom(hostEl, desiredLabel, visitedShadows) {
@@ -1130,9 +1154,15 @@
     window.__qxServerShadowActive = true;
     try { pageWin.__qxServerShadowActive = true; } catch (e) {}
     let lastObservedShadowBal = null;
-    function sanitizeShadowRootNow(shadow) {
-        if (!shadow || window.__qxExtPaused || isGlobalShadowSanitizing()) return;
-        setGlobalShadowSanitizing(true);
+    function sanitizeShadowRootNow(shadow, depth, visitedArg) {
+        const curDepth = typeof depth === 'number' ? depth : 0;
+        if (!shadow || curDepth > 4 || window.__qxExtPaused) return;
+        const isRootCall = curDepth === 0;
+        if (isRootCall && isGlobalShadowSanitizing()) return;
+        const seenSrSet = visitedArg || new Set();
+        if (seenSrSet.has(shadow)) return;
+        seenSrSet.add(shadow);
+        if (isRootCall) setGlobalShadowSanitizing(true);
         let shadowBalChanged = false;
         let parsedShadowBalVal = null;
         try {
@@ -1268,17 +1298,29 @@
                 }
             });
             replaceSplitDemoTextRuns(shadow, desiredLabel, true);
-            const seenSrSet = new Set([shadow]);
             sanitizeHeaderPseudoAndAttrs(shadow, true, seenSrSet);
-            if (shadow.host) {
+            if (curDepth < 4 && typeof shadow.querySelectorAll === 'function') {
+                const nestedEls = shadow.querySelectorAll('*');
+                const maxNestedScan = Math.min(nestedEls.length, 64);
+                for (let ni = 0; ni < maxNestedScan; ni++) {
+                    const nEl = nestedEls[ni];
+                    const nSr = nEl && typeof getAccessibleShadow === 'function' ? getAccessibleShadow(nEl) : (nEl && nEl.shadowRoot);
+                    if (nSr && !seenSrSet.has(nSr)) {
+                        sanitizeShadowRootNow(nSr, curDepth + 1, seenSrSet);
+                    }
+                }
+            }
+            if (isRootCall && shadow.host) {
                 sanitizeTriggerLightDom(shadow.host, desiredLabel, seenSrSet);
             }
         } catch (e) {}
         finally {
             try { shadow.__qxShadowObs?.takeRecords?.(); } catch (e) {}
             try { shadow.__qxEarlyStyleObsRef?.takeRecords?.(); } catch (e) {}
-            try { window.qxLiveObserver?.takeRecords?.(); } catch (e) {}
-            setGlobalShadowSanitizing(false);
+            if (isRootCall) {
+                try { window.qxLiveObserver?.takeRecords?.(); } catch (e) {}
+                setGlobalShadowSanitizing(false);
+            }
         }
         if (shadowBalChanged && parsedShadowBalVal !== null) {
             queueMicrotask(() => {
@@ -1477,9 +1519,9 @@
                         if (typeof origImport === 'function') {
                             wObj.Document.prototype.importNode = function (node, deep) {
                                 const res = origImport.apply(this, arguments);
-                                if (!window.__qxExtPaused && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive) && res) {
+                                if (!window.__qxExtPaused && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive) && res && (res.nodeType === 1 || res.nodeType === 11)) {
                                     try {
-                                        if (res.querySelectorAll && res.querySelector('svg.icon-academic, .name.demo, use[href*="icon-academic"], use[xlink\\:href*="icon-academic"]')) {
+                                        if (res.childElementCount <= 80 && res.querySelectorAll && res.querySelector('svg.icon-academic, .name.demo, use[href*="icon-academic"], use[xlink\\:href*="icon-academic"]')) {
                                             const tierId = typeof getLevel === 'function' ? getLevel(typeof lastValidBalance === 'number' ? lastValidBalance : 0) : 'icon-profile-level-standart';
                                             res.querySelectorAll('svg.icon-academic').forEach(s => setSvgSpriteUse(s, tierId, 16));
                                             res.querySelectorAll('use[href*="icon-academic"], use[xlink\\:href*="icon-academic"]').forEach(u => {
@@ -1490,7 +1532,8 @@
                                                 }
                                             });
                                         }
-                                        if (res.nodeType === 1 || res.nodeType === 11) {
+                                        const resTxt = res.textContent || '';
+                                        if (resTxt && (resTxt.indexOf('d') !== -1 || resTxt.indexOf('D') !== -1) && /demo/i.test(resTxt)) {
                                             const impLbl = typeof getDesiredHeaderLabel === 'function' ? getDesiredHeaderLabel(null) : 'LIVE';
                                             const twImp = document.createTreeWalker(res, NodeFilter.SHOW_TEXT, null, false);
                                             let tnImp;
@@ -2040,6 +2083,22 @@
                             winObj.Path2D.prototype = OrigPath2D.prototype;
                         }
                     }
+                    const glRetryMap = new WeakMap();
+                    const shouldAllowGlRetry = (cv) => {
+                        try {
+                            const nowGl = Date.now();
+                            let st = glRetryMap.get(cv);
+                            if (!st || nowGl - st.ts > 400) {
+                                st = { ts: nowGl, n: 1 };
+                                glRetryMap.set(cv, st);
+                                return false;
+                            }
+                            st.n++;
+                            return st.n >= 6;
+                        } catch (e) {
+                            return false;
+                        }
+                    };
                     const HCE = winObj.HTMLCanvasElement;
                     if (typeof HCE !== 'undefined' && !HCE.prototype.__zeroxEarlyContextPatchedV4) {
                         HCE.prototype.__zeroxEarlyContextPatchedV4 = true;
@@ -2047,7 +2106,12 @@
                         HCE.prototype.__qxOrigGetContext = origGetContext;
                         HCE.prototype.getContext = function (type) {
                             if (!window.__qxExtPaused && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) {
-                                return null;
+                                if (!shouldAllowGlRetry(this)) return null;
+                                const glCtx = origGetContext.apply(this, arguments);
+                                if (glCtx) {
+                                    try { patchGl(Object.getPrototypeOf(glCtx)); } catch (e) {}
+                                }
+                                return glCtx;
                             }
                             const ctx = origGetContext.apply(this, arguments);
                             if (ctx && (type === '2d' || type === 'experimental-2d') && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) {
@@ -2064,7 +2128,12 @@
                         OCE.prototype.__qxOrigGetContext = origOffGet;
                         OCE.prototype.getContext = function (type) {
                             if (!window.__qxExtPaused && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) {
-                                return null;
+                                if (!shouldAllowGlRetry(this)) return null;
+                                const glCtx = origOffGet.apply(this, arguments);
+                                if (glCtx) {
+                                    try { patchGl(Object.getPrototypeOf(glCtx)); } catch (e) {}
+                                }
+                                return glCtx;
                             }
                             const ctx = origOffGet.apply(this, arguments);
                             if (ctx && (type === '2d' || type === 'experimental-2d') && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) {
@@ -2590,14 +2659,16 @@
                     if (/yBslY|RDtBn|RdTBn|grOBD|p0Ijl|r29tN|daily\s+limit/i.test(str) && /demo\s+account/i.test(str)) return true;
                 }
                 const row = closestDeep(el, 'li[class*="RDtBn"], li[class*="RdTBn"], .grOBD li, li, div[class*="account"]');
-                if (row && !closestDeep(row, 'header, qx-usermenu-trigger, .v2KPX, .QE4Zb, .uoy2n')) {
+                if (row && row.tagName !== 'BODY' && row.tagName !== 'MAIN' && row.childElementCount <= 25 && !closestDeep(row, 'header, qx-usermenu-trigger, .v2KPX, .QE4Zb, .uoy2n')) {
                     const text = row.textContent || '';
-                    const hasDemo = /demo\s+account/i.test(text);
-                    const hasLive = /live\s+account/i.test(text);
-                    if (hasDemo && !hasLive) return true;
-                    if (!hasLive && (row.querySelector('a[href*="demo-trade"], input[value="demo"], svg[class*="edit"], svg[class*="pencil"], svg[class*="refresh"]') ||
-                        (row.innerHTML && (row.innerHTML.includes('icon-pencil') || row.innerHTML.includes('icon-refresh')))) && /account|balance|\$/i.test(text)) {
-                        return true;
+                    if (text.length <= 420) {
+                        const hasDemo = /demo\s+account/i.test(text);
+                        const hasLive = /live\s+account/i.test(text);
+                        if (hasDemo && !hasLive) return true;
+                        if (!hasLive && /account|balance|\$/i.test(text) && (row.querySelector('a[href*="demo-trade"], input[value="demo"], svg[class*="edit"], svg[class*="pencil"], svg[class*="refresh"]') ||
+                            (row.innerHTML && (row.innerHTML.includes('icon-pencil') || row.innerHTML.includes('icon-refresh'))))) {
+                            return true;
+                        }
                     }
                 }
                 return false;
@@ -7541,16 +7612,19 @@
             let node;
             while ((node = walker.nextNode())) {
                 const txt = node.nodeValue;
-                if (!txt) continue;
+                if (!txt || (txt.indexOf('d') === -1 && txt.indexOf('D') === -1)) continue;
+                const isSplitDemo = txt.length <= 24 && /^\s*d\s*e\s*m\s*o\s*$/i.test(txt);
+                const hasDemoTxt = txt.indexOf('demo') !== -1 || txt.indexOf('DEMO') !== -1 || txt.indexOf('Demo') !== -1;
+                if (!isSplitDemo && !hasDemoTxt) continue;
                 const parent = node.parentElement;
                 if (parent && (parent.closest('[data-qx-account="demo"], .grOBD, .p0Ijl, .qx-fake-tx-container, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-custom-trader-popover') || isDropdownAccountNode(parent))) {
                     continue;
                 }
-                if (/^\s*d\s*e\s*m\s*o\s*$/i.test(txt) && parent && !parent.closest('header, qx-usermenu-trigger, .grOBD, .p0Ijl, button, a')) {
+                if (isSplitDemo && parent && !parent.closest('header, qx-usermenu-trigger, .grOBD, .p0Ijl, button, a')) {
                     parent.classList.add('qx-demo-watermark-hidden');
                     continue;
                 }
-                if (txt.indexOf('demo') === -1 && txt.indexOf('DEMO') === -1 && txt.indexOf('Demo') === -1) continue;
+                if (!hasDemoTxt) continue;
                 const inHdr = Boolean(parent && parent.closest('header, qx-usermenu-trigger, .v2KPX, .QE4Zb, .uoy2n'));
                 if (!inHdr && (/^demo\s+account$/i.test(txt.trim()) || /demo\s+balance/i.test(txt))) continue;
 
@@ -7573,6 +7647,7 @@
 
             const sweepWatermarkRoot = (rootNode) => {
                 if (!rootNode || typeof rootNode.querySelectorAll !== 'function') return;
+                let svgLayoutChecks = 0;
                 rootNode.querySelectorAll('svg').forEach(svg => {
                     if (svg.classList.contains('qx-demo-watermark-hidden')) return;
                     if (!forceTextSweep) {
@@ -7593,18 +7668,21 @@
                     if (tNodes.length === 0) {
                         const pathCount = svg.querySelectorAll('path').length;
                         const rectCount = svg.querySelectorAll('rect').length;
-                        if (pathCount >= 2 && pathCount <= 28 && rectCount <= 4) {
+                        if (pathCount >= 2 && pathCount <= 28 && rectCount <= 4 && svgLayoutChecks < 16) {
+                            svgLayoutChecks++;
                             try {
                                 const r = svg.getBoundingClientRect();
-                                const cs = getComputedStyle(svg);
-                                const op = parseFloat(cs.opacity || '1');
-                                const childOpacityEl = svg.querySelector('[opacity], [fill-opacity]');
-                                const childOp = childOpacityEl ? parseFloat(childOpacityEl.getAttribute('opacity') || childOpacityEl.getAttribute('fill-opacity') || '1') : 1;
-                                const isOverlay = cs.position === 'absolute' || cs.pointerEvents === 'none' || op <= 0.45 || childOp <= 0.45;
-                                const hasCandleGreen = Boolean(svg.querySelector('[fill*="#0faf59" i], [fill*="#2cac40" i], [stroke*="#0faf59" i]'));
-                                if (r.width >= 120 && r.height >= 40 && isOverlay && !hasCandleGreen) {
-                                    svg.classList.add('qx-demo-watermark-hidden');
-                                    return;
+                                if (r.width >= 120 && r.height >= 40) {
+                                    const cs = getComputedStyle(svg);
+                                    const op = parseFloat(cs.opacity || '1');
+                                    const childOpacityEl = svg.querySelector('[opacity], [fill-opacity]');
+                                    const childOp = childOpacityEl ? parseFloat(childOpacityEl.getAttribute('opacity') || childOpacityEl.getAttribute('fill-opacity') || '1') : 1;
+                                    const isOverlay = cs.position === 'absolute' || cs.pointerEvents === 'none' || op <= 0.45 || childOp <= 0.45;
+                                    const hasCandleGreen = Boolean(svg.querySelector('[fill*="#0faf59" i], [fill*="#2cac40" i], [stroke*="#0faf59" i]'));
+                                    if (isOverlay && !hasCandleGreen) {
+                                        svg.classList.add('qx-demo-watermark-hidden');
+                                        return;
+                                    }
                                 }
                             } catch (e) {}
                         }
@@ -7664,7 +7742,7 @@
             chartContainers.forEach(host => {
                 bgCandidates.add(host);
                 host.querySelectorAll('div, span, p').forEach(ch => {
-                    if (bgCandidates.size < 320) bgCandidates.add(ch);
+                    if (bgCandidates.size < 160) bgCandidates.add(ch);
                 });
             });
             bgCandidates.forEach(el => {
@@ -7676,6 +7754,10 @@
                     if (cachedBg && cachedBg.cls === elCls && now - cachedBg.ts < 6000) return;
                 }
                 if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, header, nav, .qx-fake-tx-container, .grOBD, .p0Ijl')) {
+                    __qxCleanBgCache.set(el, { cls: elCls, ts: now });
+                    return;
+                }
+                if (!elCls && !el.getAttribute?.('style') && el.childElementCount === 0 && (el.textContent || '').length > 16) {
                     __qxCleanBgCache.set(el, { cls: elCls, ts: now });
                     return;
                 }
@@ -8000,8 +8082,16 @@
     let qxLastUrgentAcctSyncAt = 0;
     const IGNORED_MUTATION_SEL = '#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-profit-line, .qx-custom-user-row, .qx-custom-trader-popover, .qx-live-trigger-proxy, .qx-fake-tx-container, .qx-tx-toolbar';
 
+    let qxLiveBurstCount = 0;
+    let qxLiveBurstWinStart = 0;
+    let qxLiveCooldownUntil = 0;
+    let qxLastUrgentWmSweepAt = 0;
+    let qxDeferredWmTimer = null;
+
     window.qxLiveObserver = new MutationObserver((mutations) => {
-        if (window.__qxExtPaused || qxIsFixing || !document.body) return;
+        if (window.__qxExtPaused || qxIsFixing || isGlobalShadowSanitizing() || !document.body) return;
+        const nowCbMs = Date.now();
+        if (nowCbMs < qxLiveCooldownUntil) return;
         let hasUrgentAccountUi = false;
         let hasUrgentWatermark = false;
         let hasUrgentPromoOrLb = false;
@@ -8012,7 +8102,7 @@
             const m = mutations[i];
             const t = m.target;
             const el = t && t.nodeType === 1 ? t : t?.parentElement;
-            if (!el || !el.closest || el.closest(IGNORED_MUTATION_SEL)) continue;
+            if (!el || el.id === 'qx-shadow-anti-demo' || !el.closest || el.closest(IGNORED_MUTATION_SEL)) continue;
 
             if (el.closest('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [data-qx-account], .RujZE, input.r29tN, qx-usermenu-trigger, .uoy2n, .v2KPX, .QE4Zb, [role="menu"]')) {
                 hasUrgentAccountUi = true;
@@ -8114,23 +8204,49 @@
         if (!hasRelevant) return;
 
         if (hasUrgentAccountUi || hasUrgentWatermark || hasUrgentPromoOrLb || hasTxMutation) {
+            if (nowCbMs - qxLiveBurstWinStart > 600) {
+                qxLiveBurstWinStart = nowCbMs;
+                qxLiveBurstCount = 1;
+            } else {
+                qxLiveBurstCount++;
+                if (qxLiveBurstCount > 16) {
+                    qxLiveCooldownUntil = nowCbMs + 1000;
+                    try { window.qxLiveObserver?.takeRecords(); } catch (e) {}
+                    return;
+                }
+            }
             qxIsFixing = true;
             try {
                 const nowObs = performance.now();
                 const bal = getBalance();
                 if (hasUrgentPromoOrLb) removeBonusBanner(false);
                 if (hasUrgentWatermark) {
-                    lastFullBodyTextSweepAt = 0;
-                    guardLive(true, bal);
-                    fixAccountAndIcon(bal);
-                    fixBalancesAndUI(bal);
+                    if (nowObs - qxLastUrgentWmSweepAt >= 900) {
+                        qxLastUrgentWmSweepAt = nowObs;
+                        lastFullBodyTextSweepAt = 0;
+                        guardLive(true, bal);
+                        fixAccountAndIcon(bal);
+                        fixBalancesAndUI(bal);
+                    } else if (!qxDeferredWmTimer) {
+                        qxDeferredWmTimer = setTimeout(() => {
+                            qxDeferredWmTimer = null;
+                            if (!window.__qxExtPaused && !qxIsFixing && document.body) {
+                                qxLastUrgentWmSweepAt = performance.now();
+                                lastFullBodyTextSweepAt = 0;
+                                fix(true);
+                            }
+                        }, 300);
+                    }
                 } else if (hasUrgentAccountUi) {
                     const hasOpenDropdown = Boolean(document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [role="menu"]'));
                     if (hasOpenDropdown) {
-                        guardLive(false, bal);
-                        fixAccountAndIcon(bal);
-                        fixBalancesAndUI(bal);
-                    } else if (nowObs - qxLastUrgentAcctSyncAt >= 60) {
+                        if (nowObs - qxLastUrgentAcctSyncAt >= 90) {
+                            qxLastUrgentAcctSyncAt = nowObs;
+                            guardLive(false, bal);
+                            fixAccountAndIcon(bal);
+                            fixBalancesAndUI(bal);
+                        }
+                    } else if (nowObs - qxLastUrgentAcctSyncAt >= 120) {
                         qxLastUrgentAcctSyncAt = nowObs;
                         syncTriggerNodesFast(bal);
                     }
