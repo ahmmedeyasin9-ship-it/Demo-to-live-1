@@ -1,1 +1,88 @@
-javascript:(function(){if(document.getElementById('floating-live-badge'))document.getElementById('floating-live-badge').remove();const b=document.createElement('div');b.id='floating-live-badge';b.innerHTML='<svg width="15" height="15" style="fill:#0faf59;color:#0faf59;display:inline-block;vertical-align:middle;"><use href="/profile/images/spritemap.svg#icon-profile-level-standart" xlink:href="/profile/images/spritemap.svg#icon-profile-level-standart"></use></svg><span style="color:#0faf59;font-weight:800;font-size:10px;font-family:-apple-system,BlinkMacSystemFont,Roboto,sans-serif;letter-spacing:0.5px;line-height:1;">LIVE</span>';Object.assign(b.style,{position:'fixed',top:'6px',left:'10px',zIndex:'999999999',display:'inline-flex',alignItems:'center',gap:'5px',padding:'4px 11px',backgroundColor:'#272d3b',borderRadius:'5px',userSelect:'none',pointerEvents:'none'});document.body.appendChild(b);if(window.location.href.includes('market-qx.info/en/demo-trade')){window.history.replaceState(null,'','https://market-qx.info/en/trade');}if(document.getElementById('custom-chart-bg-style')){document.getElementById('custom-chart-bg-style').remove();}const s=document.createElement('style');s.id='custom-chart-bg-style';s.innerHTML='canvas{background-color:transparent!important;}.chart-container,#chart,.trading-chart,.chart-wrapper,[class*="chart"]{background-image:linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url("https://basepic.com/N8dwhprB.jpg?raw=1")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;}.watermark,.floating-text,[class*="watermark"],[class*="floating"],.marquee,[class*="marquee"],.ticker,[class*="ticker"]{display:none!important;}';document.head.appendChild(s);})();
+(() => {
+    'use strict';
+
+    const shadowMap = new WeakMap();
+
+    function getShadow(el) {
+        if (!el) return null;
+        return el.shadowRoot || shadowMap.get(el) || el.__zeroxShadowRoot || null;
+    }
+
+    function replaceDemoWithLive(root) {
+        if (!root) return;
+
+        // 1. Class / element-level DEMO -> LIVE
+        root.querySelectorAll('.name, div[class*="name"], span[class*="name"], .demo, [class*="demo"]').forEach(el => {
+            const txt = (el.textContent || '').trim();
+            if (/^(demo|live)(\s+account)?$/i.test(txt)) {
+                if (txt !== 'LIVE') el.textContent = 'LIVE';
+                el.classList?.remove('demo');
+                el.classList?.add('live');
+                el.style?.setProperty('color', '#0faf59', 'important');
+                el.style?.setProperty('font-weight', '900', 'important');
+            }
+        });
+
+        // 2. Text-node level DEMO -> LIVE
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+            const val = node.nodeValue || '';
+            if (!/demo/i.test(val)) continue;
+            const parent = node.parentElement;
+            if (parent?.closest?.('[data-qx-account="demo"]')) continue;
+            if (/demo\s+(account|balance)/i.test(val)) continue;
+
+            const next = val
+                .replace(/demo-trade/gi, 'trade')
+                .replace(/Demo trading/gi, 'Live trading')
+                .replace(/\bdemo\b/gi, 'LIVE');
+            if (next !== val) node.nodeValue = next;
+        }
+    }
+
+    function observeShadow(shadow) {
+        if (!shadow || shadow.__qxDemoObs) return;
+        shadow.__qxDemoObs = true;
+        replaceDemoWithLive(shadow);
+
+        new MutationObserver(() => replaceDemoWithLive(shadow)).observe(shadow, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+    }
+
+    // Shadow ON / hook (document_start / আগে চললে কাজ করে)
+    if (!Element.prototype.__qxOrigAttachShadow) {
+        Element.prototype.__qxOrigAttachShadow = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function (init) {
+            const shadow = Element.prototype.__qxOrigAttachShadow.call(
+                this,
+                Object.assign({}, init || {}, { mode: 'open' })
+            );
+            this.__zeroxShadowRoot = shadow;
+            shadowMap.set(this, shadow);
+            queueMicrotask(() => observeShadow(shadow));
+            return shadow;
+        };
+    }
+
+    function run() {
+        if (!document.body) return;
+        replaceDemoWithLive(document.body);
+
+        document.querySelectorAll('qx-usermenu-trigger, *').forEach(el => {
+            const shadow = getShadow(el);
+            if (shadow) observeShadow(shadow);
+        });
+    }
+
+    if (document.body) run();
+    else document.addEventListener('DOMContentLoaded', run, { once: true });
+
+    new MutationObserver(run).observe(document.documentElement, {
+        childList: true,
+        subtree: true
+    });
+})();
