@@ -7,6 +7,10 @@
 
     const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
+    // --- 0A. EARLY SHADOW HOOK GUARD (Runs BEFORE DOM/Canvas hooks to prevent bookmarklet document.write freeze) ---
+    (function(){if(window.__qxFastLock)return;try{const p=Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){Element.prototype.attachShadow=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);if(this.tagName==='QX-USERMENU-TRIGGER'){window.__qxUsermenuShadow=s;if(pageWin&&pageWin!==window)pageWin.__qxUsermenuShadow=s;}return s;};Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const known=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(known){window.__qxUsermenuShadow=known;return;}if(window.__qxUsermenuShadow)return;if(!t)return;const lastTry=Number(sessionStorage.getItem('__qxShadowReloadAt')||0);if(lastTry&&Date.now()-lastTry<8000)return;sessionStorage.setItem('__qxShadowReloadAt',String(Date.now()));window.__qxFastLock=true;const targetHref=location.href;const ctrl=typeof AbortController!=='undefined'?new AbortController():null;const tid=ctrl?setTimeout(()=>ctrl.abort(),4500):0;fetch(targetHref,{cache:'force-cache',credentials:'same-origin',signal:ctrl?ctrl.signal:undefined}).then(r=>{if(!r||!r.ok)throw new Error('HTTP_'+r?.status);return r.text();}).then(html=>{if(tid)clearTimeout(tid);if(!html||!/<body[\s>]/i.test(html))throw new Error('INVALID_HTML');try{window.__qxPauseServerRelease?.();clearInterval(window.qxUrlForceInterval);clearInterval(window.qxBalanceInterval);clearInterval(window.qxProfitLine);}catch(e){}window.__qxFastLock=false;const hook='<script>(()=>{window.__qxFastLock=false;const o=Element.prototype.attachShadow;if(!o||o.__qxOpenPatched)return;Element.prototype.attachShadow=function(a){const c=a&&typeof a==="object"?Object.assign({},a,{mode:"open"}):{mode:"open"};const s=o.call(this,c);if(this.tagName==="QX-USERMENU-TRIGGER")window.__qxUsermenuShadow=s;return s;};Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<\/script>';const idx=html.search(/<head[\s>]/i);const gt=idx!==-1?html.indexOf('>',idx):-1;const out=gt!==-1?html.slice(0,gt+1)+hook+html.slice(gt+1):'<head>'+hook+'</head>'+html;document.open();document.write(out);document.close();}).catch(()=>{if(tid)clearTimeout(tid);window.__qxFastLock=false;});}catch(e){window.__qxFastLock=false;}})();
+    if (window.__qxFastLock) return;
+
     // --- 0. PERSISTENT CONFIG, PAUSE HOOKS & POPUP STORAGE SYNC ---
     window.__qxExtPaused = false;
     try { pageWin.__qxExtPaused = false; } catch (e) {}
@@ -943,7 +947,7 @@
     }
 
     const __qxPseudoCheckCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
-    function sanitizeHeaderPseudoAndAttrs(rootContainer, inShadowOrTrigger) {
+    function sanitizeHeaderPseudoAndAttrs(rootContainer, inShadowOrTrigger, forceCheck) {
         if (!rootContainer) return;
         try {
             const nowTs = performance.now();
@@ -952,7 +956,7 @@
             if (rootContainer.nodeType === 1) els.push(rootContainer);
             if (typeof rootContainer.querySelectorAll === 'function') {
                 const sub = rootContainer.querySelectorAll('*');
-                for (let i = 0; i < sub.length && i < 200; i++) els.push(sub[i]);
+                for (let i = 0; i < sub.length && i < 160; i++) els.push(sub[i]);
             }
             const attrKeys = ['data-label', 'data-type', 'data-mode', 'data-account', 'data-account-type', 'data-name', 'aria-label', 'title', 'label'];
             for (let i = 0; i < els.length; i++) {
@@ -966,13 +970,13 @@
                 if (tag !== 'svg' && !el.classList.contains('qx-pseudo-demo-hidden')) {
                     const clsNow = typeof el.className === 'string' ? el.className : '';
                     const cachedPseudo = __qxPseudoCheckCache ? __qxPseudoCheckCache.get(el) : null;
-                    if (!cachedPseudo || cachedPseudo.cls !== clsNow || (nowTs - cachedPseudo.ts) >= 1800) {
+                    if (forceCheck || !cachedPseudo || cachedPseudo.cls !== clsNow || (nowTs - cachedPseudo.ts) >= 8000) {
                         if (__qxPseudoCheckCache) __qxPseudoCheckCache.set(el, { cls: clsNow, ts: nowTs });
                         try {
                             const bf = window.getComputedStyle(el, '::before');
                             const af = window.getComputedStyle(el, '::after');
                             const hasDemoPseudo = [bf, af].some(ps => {
-                                if (!ps) return false;
+                                if (!ps || ps.content === 'none' || ps.content === 'normal') return false;
                                 const ct = (ps.content || '').replace(/['"]/g, '').replace(/[\s\u200b._-]+/g, '');
                                 return /demo/i.test(ct);
                             });
@@ -987,7 +991,7 @@
                     for (let a = 0; a < attrKeys.length; a++) {
                         const k = attrKeys[a];
                         const v = el.getAttribute?.(k);
-                        if (v && /\bdemo\b/i.test(v)) {
+                        if (v && (v.indexOf('d') !== -1 || v.indexOf('D') !== -1) && /\bdemo\b/i.test(v)) {
                             const cleanV = stripZeroWidth(v).trim();
                             if (/^demo$/i.test(cleanV)) {
                                 el.setAttribute(k, v === 'demo' ? 'live' : (v === 'Demo' ? 'Live' : 'LIVE'));
@@ -1105,8 +1109,15 @@
 
     let __qxShadowSanitizing = false;
     let lastObservedShadowBal = null;
-    function sanitizeShadowRootNow(shadow) {
+    const __qxShadowLastSanitizeMap = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    function sanitizeShadowRootNow(shadow, forceNow) {
         if (!shadow || window.__qxExtPaused || __qxShadowSanitizing) return;
+        const nowShadowTs = performance.now();
+        if (!forceNow && __qxShadowLastSanitizeMap) {
+            const prevTs = __qxShadowLastSanitizeMap.get(shadow) || 0;
+            if (nowShadowTs - prevTs < 32) return;
+            __qxShadowLastSanitizeMap.set(shadow, nowShadowTs);
+        }
         __qxShadowSanitizing = true;
         let shadowBalChanged = false;
         let parsedShadowBalVal = null;
@@ -1234,9 +1245,9 @@
             shadow.querySelectorAll('.balance *, .text div:not(.name), .text span:not(.name)').forEach(el => {
                 if (el === balEl || el.classList?.contains('name') || el.children.length > 0) return;
                 if (/\$\s*[\d,]+/.test(el.textContent || '')) {
-                    el.setAttribute('data-qx-shadow-bal', '1');
-                    el.style.setProperty('font-size', tgtBalFs, 'important');
-                    el.style.setProperty('font-weight', '600', 'important');
+                    if (el.getAttribute('data-qx-shadow-bal') !== '1') el.setAttribute('data-qx-shadow-bal', '1');
+                    if (el.style.getPropertyValue('font-size') !== tgtBalFs) el.style.setProperty('font-size', tgtBalFs, 'important');
+                    if (el.style.getPropertyValue('font-weight') !== '600') el.style.setProperty('font-weight', '600', 'important');
                 }
             });
             replaceSplitDemoTextRuns(shadow, desiredLabel, true);
@@ -1292,20 +1303,20 @@
     function attachShadowObserver(shadow) {
         if (!shadow) return;
         recordTrackedShadowRoot(shadow, shadow.host);
+        if (shadow.__qxShadowObserved) return;
+        shadow.__qxShadowObserved = true;
         queueMicrotask(() => {
             try { if (!window.__qxExtPaused) dedupeHeaderLevelIcons(lastValidBalance); } catch (e) {}
         });
-        if (shadow.__qxShadowObserved) return;
-        shadow.__qxShadowObserved = true;
-        sanitizeShadowRootNow(shadow);
+        sanitizeShadowRootNow(shadow, true);
         try {
             let pending = false;
             const obs = new MutationObserver(() => {
                 if (window.__qxExtPaused || pending || __qxShadowSanitizing) return;
                 pending = true;
-                queueMicrotask(() => {
+                requestAnimationFrame(() => {
                     try {
-                        if (!window.__qxExtPaused) sanitizeShadowRootNow(shadow);
+                        if (!window.__qxExtPaused) sanitizeShadowRootNow(shadow, true);
                         try { obs.takeRecords(); } catch (e) {}
                     } finally {
                         pending = false;
@@ -1316,12 +1327,11 @@
                 childList: true,
                 subtree: true,
                 characterData: true,
-                attributes: true
+                attributes: true,
+                attributeFilter: ['class', 'data-label', 'data-type', 'data-mode', 'aria-label', 'title', 'href', 'xlink:href']
             });
         } catch (e) {}
     }
-
-    (function(){if(window.__qxFastLock)return;try{const t=document.querySelector('qx-usermenu-trigger');if(t&&t.shadowRoot){window.__qxUsermenuShadow=t.shadowRoot;return;}if(window.__qxUsermenuShadow)return;window.__qxFastLock=true;fetch(location.href,{cache:'force-cache'}).then(r=>r.text()).then(html=>{const hook='<script>(()=>{const o=Element.prototype.attachShadow;Element.prototype.attachShadow=function(a){if(a)a.mode="open";const s=o.call(this,a||{mode:"open"});if(this.tagName==="QX-USERMENU-TRIGGER")window.__qxUsermenuShadow=s;return s;};try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<\/script>';const idx=html.indexOf('<head>');const out=idx!==-1?html.slice(0,idx+6)+hook+html.slice(idx+6):'<head>'+hook+'</head>'+html;document.open();document.write(out);document.close();}).catch(()=>{window.__qxFastLock=false;});}catch(e){window.__qxFastLock=false;}})();
 
     // --- 2. EARLY UNIVERSAL BACKGROUND DEMO WATERMARK INTERCEPTOR (Canvas2D + Vector Glyph + Path2D + OffscreenCanvas + WebGL + SVG Image) ---
     (function earlyPatch() {
@@ -1329,19 +1339,33 @@
             if (window.__qxEarlyWatermarkPatchedV4) return;
             window.__qxEarlyWatermarkPatchedV4 = true;
 
+            const __fontPxCache = new Map();
             function parseCanvasFontPx(fontStr) {
                 if (typeof fontStr !== 'string') return 0;
+                const hit = __fontPxCache.get(fontStr);
+                if (hit !== undefined) return hit;
+                let px = 0;
                 const mPx = fontStr.match(/(\d+(?:\.\d+)?)\s*px/i);
-                if (mPx) return parseFloat(mPx[1]);
-                const mRem = fontStr.match(/(\d+(?:\.\d+)?)\s*(?:rem|em)\b/i);
-                if (mRem) return parseFloat(mRem[1]) * 16;
-                const mPt = fontStr.match(/(\d+(?:\.\d+)?)\s*pt\b/i);
-                if (mPt) return parseFloat(mPt[1]) * 1.3333;
-                const mVw = fontStr.match(/(\d+(?:\.\d+)?)\s*vw\b/i);
-                if (mVw && typeof window !== 'undefined' && window.innerWidth) return (parseFloat(mVw[1]) / 100) * window.innerWidth;
-                const mVh = fontStr.match(/(\d+(?:\.\d+)?)\s*vh\b/i);
-                if (mVh && typeof window !== 'undefined' && window.innerHeight) return (parseFloat(mVh[1]) / 100) * window.innerHeight;
-                return 0;
+                if (mPx) px = parseFloat(mPx[1]);
+                else {
+                    const mRem = fontStr.match(/(\d+(?:\.\d+)?)\s*(?:rem|em)\b/i);
+                    if (mRem) px = parseFloat(mRem[1]) * 16;
+                    else {
+                        const mPt = fontStr.match(/(\d+(?:\.\d+)?)\s*pt\b/i);
+                        if (mPt) px = parseFloat(mPt[1]) * 1.3333;
+                        else {
+                            const mVw = fontStr.match(/(\d+(?:\.\d+)?)\s*vw\b/i);
+                            if (mVw && typeof window !== 'undefined' && window.innerWidth) px = (parseFloat(mVw[1]) / 100) * window.innerWidth;
+                            else {
+                                const mVh = fontStr.match(/(\d+(?:\.\d+)?)\s*vh\b/i);
+                                if (mVh && typeof window !== 'undefined' && window.innerHeight) px = (parseFloat(mVh[1]) / 100) * window.innerHeight;
+                            }
+                        }
+                    }
+                }
+                if (__fontPxCache.size > 256) __fontPxCache.clear();
+                __fontPxCache.set(fontStr, px);
+                return px;
             }
 
             function getCanvasVisualScale(ctx) {
@@ -1360,8 +1384,12 @@
                 return 1;
             }
 
+            const __colorRgbaCache = new Map();
             function parseCanvasColorRgba(styleVal) {
                 if (typeof styleVal !== 'string') return null;
+                const cached = __colorRgbaCache.get(styleVal);
+                if (cached !== undefined) return cached;
+                let res = null;
                 const s = styleVal.trim().toLowerCase();
                 if (s.startsWith('rgba(') || s.startsWith('rgb(')) {
                     const inner = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')'));
@@ -1371,13 +1399,13 @@
                         const rawA = (rhs || '').trim();
                         const a = rawA.endsWith('%') ? (parseFloat(rawA) / 100) : parseFloat(rawA);
                         if (nums.length >= 3 && nums.slice(0, 3).every(Number.isFinite) && Number.isFinite(a)) {
-                            return { r: nums[0], g: nums[1], b: nums[2], a };
+                            res = { r: nums[0], g: nums[1], b: nums[2], a };
                         }
                     } else {
                         const parts = inner.split(',').map(p => parseFloat(p.trim()));
                         if (parts.length >= 3 && parts.slice(0, 3).every(Number.isFinite)) {
                             const a = parts.length >= 4 && Number.isFinite(parts[3]) ? parts[3] : 1;
-                            return { r: parts[0], g: parts[1], b: parts[2], a };
+                            res = { r: parts[0], g: parts[1], b: parts[2], a };
                         }
                     }
                 } else if (s.startsWith('hsla(') || (s.startsWith('hsl(') && s.includes('/'))) {
@@ -1389,37 +1417,39 @@
                         const parts = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')).split(',');
                         if (parts.length >= 4) a = parseFloat(parts[3]);
                     }
-                    if (Number.isFinite(a)) return { r: 128, g: 128, b: 128, a };
+                    if (Number.isFinite(a)) res = { r: 128, g: 128, b: 128, a };
                 } else if (/^#[0-9a-f]{8}$/i.test(s)) {
-                    return {
+                    res = {
                         r: parseInt(s.slice(1, 3), 16),
                         g: parseInt(s.slice(3, 5), 16),
                         b: parseInt(s.slice(5, 7), 16),
                         a: parseInt(s.slice(7, 9), 16) / 255
                     };
                 } else if (/^#[0-9a-f]{6}$/i.test(s)) {
-                    return {
+                    res = {
                         r: parseInt(s.slice(1, 3), 16),
                         g: parseInt(s.slice(3, 5), 16),
                         b: parseInt(s.slice(5, 7), 16),
                         a: 1
                     };
                 } else if (/^#[0-9a-f]{4}$/i.test(s)) {
-                    return {
+                    res = {
                         r: parseInt(s[1] + s[1], 16),
                         g: parseInt(s[2] + s[2], 16),
                         b: parseInt(s[3] + s[3], 16),
                         a: parseInt(s[4] + s[4], 16) / 255
                     };
                 } else if (/^#[0-9a-f]{3}$/i.test(s)) {
-                    return {
+                    res = {
                         r: parseInt(s[1] + s[1], 16),
                         g: parseInt(s[2] + s[2], 16),
                         b: parseInt(s[3] + s[3], 16),
                         a: 1
                     };
                 }
-                return null;
+                if (__colorRgbaCache.size > 512) __colorRgbaCache.clear();
+                __colorRgbaCache.set(styleVal, res);
+                return res;
             }
 
             function isLowAlphaCanvasStyle(styleVal, maxAlpha) {
@@ -1478,8 +1508,14 @@
                 const _bp = proto.beginPath;
                 if (_bp) {
                     proto.beginPath = function () {
-                        resetPathTrack(this);
-                        return _bp.apply(this, arguments);
+                        this._qxCurveOps = 0;
+                        this._qxLineOps = 0;
+                        this._qxRectOps = 0;
+                        this._qxMinX = Infinity;
+                        this._qxMaxX = -Infinity;
+                        this._qxMinY = Infinity;
+                        this._qxMaxY = -Infinity;
+                        return _bp.call(this);
                     };
                 }
                 const _mt = proto.moveTo;
@@ -1487,8 +1523,15 @@
                     proto.moveTo = function (x, y) {
                         if (this._qxLineOps === undefined) resetPathTrack(this);
                         this._qxLineOps++;
-                        expandPathBounds(this, x, y);
-                        return _mt.apply(this, arguments);
+                        if (typeof x === 'number' && Number.isFinite(x)) {
+                            if (x < this._qxMinX) this._qxMinX = x;
+                            if (x > this._qxMaxX) this._qxMaxX = x;
+                        }
+                        if (typeof y === 'number' && Number.isFinite(y)) {
+                            if (y < this._qxMinY) this._qxMinY = y;
+                            if (y > this._qxMaxY) this._qxMaxY = y;
+                        }
+                        return _mt.call(this, x, y);
                     };
                 }
                 const _lt = proto.lineTo;
@@ -1496,8 +1539,15 @@
                     proto.lineTo = function (x, y) {
                         if (this._qxLineOps === undefined) resetPathTrack(this);
                         this._qxLineOps++;
-                        expandPathBounds(this, x, y);
-                        return _lt.apply(this, arguments);
+                        if (typeof x === 'number' && Number.isFinite(x)) {
+                            if (x < this._qxMinX) this._qxMinX = x;
+                            if (x > this._qxMaxX) this._qxMaxX = x;
+                        }
+                        if (typeof y === 'number' && Number.isFinite(y)) {
+                            if (y < this._qxMinY) this._qxMinY = y;
+                            if (y > this._qxMaxY) this._qxMaxY = y;
+                        }
+                        return _lt.call(this, x, y);
                     };
                 }
                 const _bct = proto.bezierCurveTo;
@@ -1508,7 +1558,7 @@
                         expandPathBounds(this, x, y);
                         expandPathBounds(this, cp1x, cp1y);
                         expandPathBounds(this, cp2x, cp2y);
-                        return _bct.apply(this, arguments);
+                        return _bct.call(this, cp1x, cp1y, cp2x, cp2y, x, y);
                     };
                 }
                 const _qct = proto.quadraticCurveTo;
@@ -1518,7 +1568,7 @@
                         this._qxCurveOps++;
                         expandPathBounds(this, x, y);
                         expandPathBounds(this, cpx, cpy);
-                        return _qct.apply(this, arguments);
+                        return _qct.call(this, cpx, cpy, x, y);
                     };
                 }
                 const _arc = proto.arc;
@@ -1583,11 +1633,8 @@
                 if (window.__qxExtPaused || !ctx) return false;
                 const ga = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
                 if (ga > 0 && ga < 0.08) return true;
-                const activeStyle = isStroke ? ctx.strokeStyle : ctx.fillStyle;
-                const lowAlpha = (ga > 0 && ga <= 0.38) || isLowAlphaCanvasStyle(activeStyle, 0.42);
-                const mutedOpaque = !lowAlpha && isStroke && isMutedWatermarkSlateStyle(activeStyle);
-                if (!lowAlpha && !mutedOpaque) return false;
 
+                // Ultra-fast numeric pre-filter BEFORE any color parsing or ctx.getTransform()
                 const src = (pathArg && typeof pathArg === 'object' && (pathArg._qxCurveOps !== undefined || pathArg._qxLineOps !== undefined))
                     ? pathArg
                     : ctx;
@@ -1595,14 +1642,19 @@
                 const lineOps = src._qxLineOps || 0;
                 const rectOps = src._qxRectOps || 0;
                 if (rectOps > 0 && curveOps === 0 && lineOps < 7) return false;
-                if (lowAlpha && curveOps < 1 && lineOps < 7) return false;
+                if (curveOps === 0 && lineOps < 7) return false;
+
+                const activeStyle = isStroke ? ctx.strokeStyle : ctx.fillStyle;
+                const lowAlpha = (ga > 0 && ga <= 0.38) || isLowAlphaCanvasStyle(activeStyle, 0.42);
+                const mutedOpaque = !lowAlpha && isStroke && isMutedWatermarkSlateStyle(activeStyle);
+                if (!lowAlpha && !mutedOpaque) return false;
                 if (mutedOpaque && curveOps < 2 && lineOps < 7) return false;
 
-                const scale = getCanvasVisualScale(ctx);
-                const w = Number.isFinite(src._qxMaxX) && Number.isFinite(src._qxMinX) ? Math.abs(src._qxMaxX - src._qxMinX) * scale : 0;
-                const h = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY) ? Math.abs(src._qxMaxY - src._qxMinY) * scale : 0;
                 const hasBounds = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY);
                 if (!hasBounds) return lowAlpha;
+                const scale = getCanvasVisualScale(ctx);
+                const w = Number.isFinite(src._qxMaxX) && Number.isFinite(src._qxMinX) ? Math.abs(src._qxMaxX - src._qxMinX) * scale : 0;
+                const h = Math.abs(src._qxMaxY - src._qxMinY) * scale;
                 if (mutedOpaque) {
                     return h >= 40 && h <= 340 && w >= 24 && w <= 360;
                 }
@@ -1661,14 +1713,16 @@
             function isDemoCanvasWatermark(ctx, text, isStroke) {
                 if (window.__qxExtPaused) return false;
                 const s = typeof text === 'string' ? text : String(text ?? '');
+                if (!s) return false;
+                // Numeric / currency / percentage / axis time labels bail out immediately
+                if (/^[-+$€£¥₹\d.,:%/\s]+$/.test(s)) return false;
                 const compact = s.replace(/[\s\u200b\u00a0._-]+/g, '').toLowerCase();
+                if (!compact) return false;
                 if (compact.includes('demo')) return true;
-                if (!compact || /^[-+$€£¥₹\d.,:%/\s]+$/.test(s)) return false;
                 const fontPx = parseCanvasFontPx(ctx?.font);
-                const visualPx = fontPx * getCanvasVisualScale(ctx);
+                const visualPx = fontPx >= 10 ? (fontPx * getCanvasVisualScale(ctx)) : fontPx;
                 const ga = typeof ctx?.globalAlpha === 'number' ? ctx.globalAlpha : 1;
-                const activeStyle = isStroke ? ctx?.strokeStyle : ctx?.fillStyle;
-                const lowAlpha = (ga > 0 && ga <= 0.38) || isLowAlphaCanvasStyle(activeStyle, 0.42);
+                const lowAlpha = (ga > 0 && ga <= 0.38) || isLowAlphaCanvasStyle(isStroke ? ctx?.strokeStyle : ctx?.fillStyle, 0.42);
                 if ((visualPx >= 14 || lowAlpha) && compact.length >= 1 && compact.length <= 6 && /^[demo]+$/.test(compact)) {
                     return true;
                 }
@@ -1859,25 +1913,29 @@
 
             if (typeof window !== 'undefined' && !window.__qxCanvasResizeNudged) {
                 window.__qxCanvasResizeNudged = true;
+                const hadExistingCanvas = Boolean(document.querySelector('canvas'));
                 const nudgeChartRepaint = () => {
-                    if (window.__qxExtPaused) return;
+                    if (window.__qxExtPaused || document.hidden) return;
                     if (document.querySelector('canvas')) {
                         try { window.dispatchEvent(new Event('resize')); } catch (e) {}
                     }
                     try {
-                        document.querySelectorAll('iframe').forEach(f => {
+                        const frames = document.querySelectorAll('iframe');
+                        for (let i = 0; i < frames.length; i++) {
+                            const f = frames[i];
                             try {
                                 if (f.contentWindow && f.contentWindow !== window) {
                                     window.__qxPatchCanvasWin(f.contentWindow);
                                     f.contentWindow.dispatchEvent(new Event('resize'));
                                 }
                             } catch (ie) {}
-                        });
+                        }
                     } catch (e) {}
                 };
-                setTimeout(nudgeChartRepaint, 120);
-                setTimeout(nudgeChartRepaint, 550);
-                setTimeout(nudgeChartRepaint, 1400);
+                if (hadExistingCanvas) {
+                    setTimeout(nudgeChartRepaint, 160);
+                    setTimeout(nudgeChartRepaint, 900);
+                }
             }
         } catch (e) {}
     })();
@@ -2383,7 +2441,9 @@
             try { if (pageWin) pageWin.__qxGetCurrentTierId = getCurrentTierIdFn; } catch (e) {}
 
             function sanitizeDemoText(str, el) {
-                if (window.__qxExtPaused || (pageWin && pageWin.__qxExtPaused) || window.__qxWritingOwnLive || (pageWin && pageWin.__qxWritingOwnLive) || typeof str !== 'string') return str;
+                if (typeof str !== 'string' || str.length === 0) return str;
+                if (str.indexOf('d') === -1 && str.indexOf('D') === -1) return str;
+                if (window.__qxExtPaused || (pageWin && pageWin.__qxExtPaused) || window.__qxWritingOwnLive || (pageWin && pageWin.__qxWritingOwnLive)) return str;
                 const cleanStr = /[\u200B-\u200D\uFEFF\u00AD\u2060]/.test(str) ? stripZeroWidth(str) : str;
                 if (!/demo/i.test(cleanStr)) return str;
                 if (isProtectedNode(el, cleanStr)) return str;
@@ -2405,6 +2465,13 @@
                 return out;
             }
 
+            function maybeCaptureClosedShadowFast(node) {
+                if (window.__qxUsermenuShadow || !node) return;
+                if (node.localName === 'qx-usermenu-trigger' || (typeof node.getRootNode === 'function' && node.getRootNode() !== document)) {
+                    captureClosedShadowFromNode(node);
+                }
+            }
+
             function patchServerDomSettersOnWin(wObj) {
                 if (!wObj) return;
                 try {
@@ -2420,7 +2487,7 @@
                         const origCreateTextNode = DocProto.createTextNode;
                         if (typeof origCreateTextNode === 'function') {
                             DocProto.createTextNode = function (data) {
-                                if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive) && typeof data === 'string') {
+                                if (typeof data === 'string' && (data.indexOf('d') !== -1 || data.indexOf('D') !== -1) && !window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive)) {
                                     const cleanD = stripZeroWidth(data);
                                     if (/demo/i.test(cleanD) && !/Demo\s+Account|Demo\s+Balance|spoof\s+demo/i.test(cleanD)) {
                                         data = sanitizeDemoText(data, null);
@@ -2439,7 +2506,7 @@
                                 configurable: true,
                                 enumerable: origInnerHTML.enumerable !== false,
                                 set: function (html) {
-                                    if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
+                                    maybeCaptureClosedShadowFast(this);
                                     return origInnerHTML.set.call(this, sanitizeDemoText(html, this));
                                 },
                                 get: function () {
@@ -2454,7 +2521,7 @@
                                 configurable: true,
                                 enumerable: origOuterHTML.enumerable !== false,
                                 set: function (html) {
-                                    if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
+                                    maybeCaptureClosedShadowFast(this);
                                     return origOuterHTML.set.call(this, sanitizeDemoText(html, this));
                                 },
                                 get: function () {
@@ -2466,7 +2533,7 @@
                         const origInsertAdjacentHTML = ElProto.insertAdjacentHTML;
                         if (origInsertAdjacentHTML) {
                             ElProto.insertAdjacentHTML = function (pos, html) {
-                                if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
+                                maybeCaptureClosedShadowFast(this);
                                 return origInsertAdjacentHTML.call(this, pos, sanitizeDemoText(html, this));
                             };
                         }
@@ -2479,22 +2546,40 @@
                             if (typeof origM !== 'function') return;
                             ElProto[mName] = function () {
                                 const ctxEl = mName === 'replaceWith' ? (this.parentElement || this) : this;
-                                const args = Array.prototype.slice.call(arguments);
-                                if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive)) {
-                                    for (let ai = 0; ai < args.length; ai++) {
-                                        if (typeof args[ai] === 'string' && /demo/i.test(stripZeroWidth(args[ai]))) {
-                                            args[ai] = sanitizeDemoText(args[ai], ctxEl);
+                                const isPausedNow = window.__qxExtPaused || (pageWin && pageWin.__qxExtPaused);
+                                const isWritingOwn = window.__qxWritingOwnLive || (pageWin && pageWin.__qxWritingOwnLive);
+                                let hasStrArg = false;
+                                if (!isPausedNow && !isWritingOwn) {
+                                    for (let ai = 0; ai < arguments.length; ai++) {
+                                        const arg = arguments[ai];
+                                        if (typeof arg === 'string' && (arg.indexOf('d') !== -1 || arg.indexOf('D') !== -1)) {
+                                            hasStrArg = true;
+                                            break;
                                         }
                                     }
                                 }
-                                const r = origM.apply(this, args);
-                                try {
-                                    if (!window.__qxExtPaused && !__qxShadowSanitizing && isHeaderTriggerOrAncestor(ctxEl)) {
-                                        const sr = ctxEl.getRootNode?.();
-                                        if (sr && sr.nodeType === 11) sanitizeShadowRootNow(sr);
-                                        else if (ctxEl.shadowRoot) sanitizeShadowRootNow(ctxEl.shadowRoot);
+                                let r;
+                                if (hasStrArg) {
+                                    const args = Array.prototype.slice.call(arguments);
+                                    for (let ai = 0; ai < args.length; ai++) {
+                                        if (typeof args[ai] === 'string') {
+                                            args[ai] = sanitizeDemoText(args[ai], ctxEl);
+                                        }
                                     }
-                                } catch (e) {}
+                                    r = origM.apply(this, args);
+                                } else {
+                                    r = origM.apply(this, arguments);
+                                }
+                                if (!isPausedNow && !__qxShadowSanitizing && ctxEl) {
+                                    try {
+                                        const rn = typeof ctxEl.getRootNode === 'function' ? ctxEl.getRootNode() : null;
+                                        if (rn && rn.nodeType === 11 && rn.host && (rn.host.localName === 'qx-usermenu-trigger' || trackedShadowRoots.has(rn))) {
+                                            sanitizeShadowRootNow(rn);
+                                        } else if (ctxEl.localName === 'qx-usermenu-trigger' && ctxEl.shadowRoot) {
+                                            sanitizeShadowRootNow(ctxEl.shadowRoot);
+                                        }
+                                    } catch (e) {}
+                                }
                                 return r;
                             };
                         });
@@ -2508,7 +2593,7 @@
                                 configurable: true,
                                 enumerable: origInnerText.enumerable !== false,
                                 set: function (text) {
-                                    if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
+                                    maybeCaptureClosedShadowFast(this);
                                     return origInnerText.set.call(this, sanitizeDemoText(text, this));
                                 },
                                 get: function () {
@@ -2526,9 +2611,12 @@
                                 configurable: true,
                                 enumerable: origTextContent.enumerable !== false,
                                 set: function (text) {
-                                    if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
-                                    const el = this.nodeType === 1 ? this : this.parentElement;
-                                    return origTextContent.set.call(this, sanitizeDemoText(text, el));
+                                    maybeCaptureClosedShadowFast(this);
+                                    if (typeof text === 'string' && (text.indexOf('d') !== -1 || text.indexOf('D') !== -1)) {
+                                        const el = this.nodeType === 1 ? this : this.parentElement;
+                                        text = sanitizeDemoText(text, el);
+                                    }
+                                    return origTextContent.set.call(this, text);
                                 },
                                 get: function () {
                                     return origTextContent.get.call(this);
@@ -2542,9 +2630,12 @@
                                 configurable: true,
                                 enumerable: origNodeValue.enumerable !== false,
                                 set: function (val) {
-                                    if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
-                                    const el = this.nodeType === 1 ? this : this.parentElement;
-                                    return origNodeValue.set.call(this, sanitizeDemoText(val, el));
+                                    maybeCaptureClosedShadowFast(this);
+                                    if (typeof val === 'string' && (val.indexOf('d') !== -1 || val.indexOf('D') !== -1)) {
+                                        const el = this.nodeType === 1 ? this : this.parentElement;
+                                        val = sanitizeDemoText(val, el);
+                                    }
+                                    return origNodeValue.set.call(this, val);
                                 },
                                 get: function () {
                                     return origNodeValue.get.call(this);
@@ -2561,8 +2652,11 @@
                                 configurable: true,
                                 enumerable: origCharData.enumerable !== false,
                                 set: function (val) {
-                                    if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
-                                    return origCharData.set.call(this, sanitizeDemoText(val, this.parentElement));
+                                    maybeCaptureClosedShadowFast(this);
+                                    if (typeof val === 'string' && (val.indexOf('d') !== -1 || val.indexOf('D') !== -1)) {
+                                        val = sanitizeDemoText(val, this.parentElement);
+                                    }
+                                    return origCharData.set.call(this, val);
                                 },
                                 get: function () {
                                     return origCharData.get.call(this);
@@ -2578,7 +2672,7 @@
                                     try {
                                         if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive)) {
                                             const cur = origCharData && origCharData.get ? origCharData.get.call(this) : this.nodeValue;
-                                            if (typeof cur === 'string' && /demo/i.test(stripZeroWidth(cur))) {
+                                            if (typeof cur === 'string' && (cur.indexOf('d') !== -1 || cur.indexOf('D') !== -1) && /demo/i.test(stripZeroWidth(cur))) {
                                                 const nextVal = sanitizeDemoText(cur, this.parentElement);
                                                 if (nextVal !== cur && origCharData && origCharData.set) {
                                                     origCharData.set.call(this, nextVal);
@@ -2642,38 +2736,37 @@
                         const origSetAttr = ElProto.setAttribute;
                         if (origSetAttr) {
                             ElProto.setAttribute = function (name, val) {
-                                if (!window.__qxUsermenuShadow) captureClosedShadowFromNode(this);
-                                if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && typeof val === 'string' && val.indexOf('icon-academic') !== -1) {
-                                    const rootNode = typeof this.getRootNode === 'function' ? this.getRootNode() : null;
-                                    const inShadow = Boolean(rootNode && rootNode.nodeType === 11);
-                                    const inLightHeaderOutsideTrigger = Boolean(
-                                        !inShadow &&
-                                        this.closest &&
-                                        this.closest('header, .v2KPX, .QE4Zb, .uoy2n') &&
-                                        !this.closest('qx-usermenu-trigger, .qx-live-trigger-proxy, .grOBD, .p0Ijl') &&
-                                        (document.querySelector('.qx-live-trigger-proxy') || [...document.querySelectorAll('qx-usermenu-trigger')].some(t => getAccessibleShadow(t)))
-                                    );
-                                    if (inLightHeaderOutsideTrigger) {
-                                        const svgHost = this.tagName?.toLowerCase() === 'svg' ? this : this.closest('svg');
-                                        if (svgHost) hideExtraLevelSvg(svgHost);
-                                    } else {
-                                        const tierId = typeof getLevel === 'function' ? getLevel(typeof lastValidBalance === 'number' ? lastValidBalance : 0) : 'icon-profile-level-standart';
-                                        val = val.replace(/icon-academic/g, tierId);
-                                    }
-                                }
-                                if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive) && typeof val === 'string' && /^(?:data-(?:label|type|mode|name|account(?:-type)?)|aria-label|title|label)$/i.test(String(name || ''))) {
-                                    if (isInsideHeaderDeep(this, val) && !isProtectedNode(this, val) && /\bdemo\b/i.test(stripZeroWidth(val))) {
-                                        const cv = stripZeroWidth(val).trim();
-                                        if (/^demo$/i.test(cv)) {
-                                            val = val === 'demo' ? 'live' : (val === 'Demo' ? 'Live' : 'LIVE');
-                                        } else if (/^demo\s+account$/i.test(cv)) {
-                                            val = val === val.toLowerCase() ? 'live account' : 'LIVE ACCOUNT';
+                                maybeCaptureClosedShadowFast(this);
+                                if (typeof val === 'string' && !window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused)) {
+                                    if (val.indexOf('icon-academic') !== -1) {
+                                        const rootNode = typeof this.getRootNode === 'function' ? this.getRootNode() : null;
+                                        const inShadow = Boolean(rootNode && rootNode.nodeType === 11);
+                                        const inLightHeaderOutsideTrigger = Boolean(
+                                            !inShadow &&
+                                            this.closest &&
+                                            this.closest('header, .v2KPX, .QE4Zb, .uoy2n') &&
+                                            !this.closest('qx-usermenu-trigger, .qx-live-trigger-proxy, .grOBD, .p0Ijl') &&
+                                            (document.querySelector('.qx-live-trigger-proxy') || [...document.querySelectorAll('qx-usermenu-trigger')].some(t => getAccessibleShadow(t)))
+                                        );
+                                        if (inLightHeaderOutsideTrigger) {
+                                            const svgHost = this.tagName?.toLowerCase() === 'svg' ? this : this.closest('svg');
+                                            if (svgHost) hideExtraLevelSvg(svgHost);
+                                        } else {
+                                            const tierId = typeof getLevel === 'function' ? getLevel(typeof lastValidBalance === 'number' ? lastValidBalance : 0) : 'icon-profile-level-standart';
+                                            val = val.replace(/icon-academic/g, tierId);
                                         }
                                     }
-                                }
-                                if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && this.tagName === 'INPUT' && this.type === 'radio' && !this.closest?.('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) {
-                                    const lname = String(name || '').toLowerCase();
-                                    if (lname === 'checked') {
+                                    if (val.length < 80 && (val.indexOf('d') !== -1 || val.indexOf('D') !== -1) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive) && /^(?:data-(?:label|type|mode|name|account(?:-type)?)|aria-label|title|label)$/i.test(String(name || ''))) {
+                                        if (isInsideHeaderDeep(this, val) && !isProtectedNode(this, val) && /\bdemo\b/i.test(stripZeroWidth(val))) {
+                                            const cv = stripZeroWidth(val).trim();
+                                            if (/^demo$/i.test(cv)) {
+                                                val = val === 'demo' ? 'live' : (val === 'Demo' ? 'Live' : 'LIVE');
+                                            } else if (/^demo\s+account$/i.test(cv)) {
+                                                val = val === val.toLowerCase() ? 'live account' : 'LIVE ACCOUNT';
+                                            }
+                                        }
+                                    }
+                                    if (this.tagName === 'INPUT' && this.type === 'radio' && String(name || '').toLowerCase() === 'checked' && !this.closest?.('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) {
                                         const row = this.closest?.('li, [role="menuitem"], [role="option"], [data-qx-account]');
                                         const isDemoR = this.value === 'demo' || Boolean(row && (row.getAttribute('data-qx-account') === 'demo' || /demo\s+account/i.test(row.textContent || '') || row.querySelector('a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"], input[value="demo"]')));
                                         const isLiveR = !isDemoR && (this.value === 'live' || Boolean(row && (row.getAttribute('data-qx-account') === 'live' || /live\s+account/i.test(row.textContent || ''))));
@@ -2823,7 +2916,7 @@
             } catch (e) {}
         }
         cleanTitle();
-    }, 500);
+    }, 1200);
 
     // --- 7. CORE HELPERS (REAL LIVE BALANCE + CACHED FALLBACK + EXACT CIRCULAR FLAGS) ---
     function escapeHtml(str) {
@@ -3004,30 +3097,36 @@
 
     function getBalance() {
         const preferDemo = isStickyDemoActive();
-        const triggers = [...document.querySelectorAll('qx-usermenu-trigger')];
-        triggers.sort((a, b) => {
-            const ar = typeof a.getBoundingClientRect === 'function' ? a.getBoundingClientRect().width : 0;
-            const br = typeof b.getBoundingClientRect === 'function' ? b.getBoundingClientRect().width : 0;
-            return (br > 0 ? 1 : 0) - (ar > 0 ? 1 : 0);
-        });
+        const triggers = document.querySelectorAll('qx-usermenu-trigger');
+        let orderedTriggers = triggers;
+        if (triggers.length > 1) {
+            orderedTriggers = [...triggers].sort((a, b) => {
+                const ar = a.offsetWidth || 0;
+                const br = b.offsetWidth || 0;
+                return (br > 0 ? 1 : 0) - (ar > 0 ? 1 : 0);
+            });
+        }
 
-        for (let ti = 0; ti < triggers.length; ti++) {
-            const trigger = triggers[ti];
-            const reactBal =
-                readReactPropsBalance(trigger) ??
-                readReactPropsBalance(trigger.parentElement) ??
-                readReactPropsBalance(trigger.closest('.uoy2n, .QE4Zb, .v2KPX')) ??
-                readReactPropsBalance(document.querySelector('header'));
+        for (let ti = 0; ti < orderedTriggers.length; ti++) {
+            const trigger = orderedTriggers[ti];
             const shadow = getAccessibleShadow(trigger);
             if (shadow) {
                 const balEl = shadow.querySelector('.balance, .text .balance, [class*="balance"]');
                 const n = parseDollarAmount(balEl?.textContent || '');
                 if (n !== null && Number.isFinite(n)) {
                     lastValidBalance = n;
-                    if (preferDemo && n === 0) maybeRecoverDemoBackend(n, reactBal, trigger);
+                    if (preferDemo && n === 0) {
+                        const reactBal0 = readReactPropsBalance(trigger) ?? readReactPropsBalance(trigger.parentElement);
+                        maybeRecoverDemoBackend(n, reactBal0, trigger);
+                    }
                     return n;
                 }
             }
+            const reactBal =
+                readReactPropsBalance(trigger) ??
+                readReactPropsBalance(trigger.parentElement) ??
+                readReactPropsBalance(trigger.closest('.uoy2n, .QE4Zb, .v2KPX')) ??
+                readReactPropsBalance(document.querySelector('header'));
             if (reactBal !== null && Number.isFinite(reactBal)) {
                 lastValidBalance = reactBal;
                 return reactBal;
@@ -3091,6 +3190,7 @@
     }
 
     let lastBonusScanAt = 0;
+    let lastBonusBodyTreeScanAt = 0;
     const PROMO_BANNER_RE = /get\s*(?:a\s*)?50%|50%\s*(?:bonus|on\s*(?:your\s*)?deposit)|bonus\s*(?:on|up\s*to).*deposit|take\s*advantage\s*of\s*the\s*promo|limited-?time\s*offer|promo\s*code.*50%/i;
     const SHORT_DEPOSIT_BTN_RE = /^(?:\+\s*)?(?:deposit|top\s*up)(?:\s*\+?\s*\d+%(?:\s*bonus)?)?$/i;
 
@@ -3156,19 +3256,20 @@
 
     function removeBonusBanner(force) {
         const now = performance.now();
-        if (!force && now - lastBonusScanAt < 950) return;
+        if (!force && now - lastBonusScanAt < 2800) return;
         lastBonusScanAt = now;
-        document.querySelectorAll('.qx-bonus-banner-hidden').forEach(hiddenEl => {
-            if (isProtectedNonBannerEl(hiddenEl)) unhideProtectedBannerMistake(hiddenEl);
-        });
+        const hiddenEls = document.querySelectorAll('.qx-bonus-banner-hidden');
+        for (let i = 0; i < hiddenEls.length; i++) {
+            if (isProtectedNonBannerEl(hiddenEls[i])) unhideProtectedBannerMistake(hiddenEls[i]);
+        }
         const promoCandidates = document.querySelectorAll('[class*="promo" i], [class*="bonus" i], [class*="banner" i], [class*="offer" i], a[href*="deposit" i]');
         for (let i = 0; i < promoCandidates.length; i++) {
             const el = promoCandidates[i];
-            if (el.childElementCount > 24 || isProtectedNonBannerEl(el)) continue;
-            if (el.classList.contains('qx-bonus-banner-hidden') && el.style.display === 'none') continue;
+            if (el.childElementCount > 24 || el.classList.contains('qx-bonus-banner-hidden') || isProtectedNonBannerEl(el)) continue;
             hideBannerBox(el);
         }
-        if (document.body) {
+        if (document.body && (force || now - lastBonusBodyTreeScanAt >= 8000)) {
+            lastBonusBodyTreeScanAt = now;
             const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
             let tn;
             while ((tn = tw.nextNode())) {
@@ -3359,7 +3460,7 @@
         }
         cachedLeaderboardCard = null;
         const now = performance.now();
-        if (!force && now - lastLeaderboardCardScanAt < 1500) return null;
+        if (!force && now - lastLeaderboardCardScanAt < 4500) return null;
         lastLeaderboardCardScanAt = now;
 
         const scopedHosts = document.querySelectorAll('aside, [class*="leader" i], [class*="rating" i], [class*="aside" i], [class*="sidebar" i], [class*="drawer" i], [role="dialog"]');
@@ -6202,18 +6303,15 @@
         document.querySelectorAll('li.RDtBn, li[class*="RdTBn"]').forEach(li => addScope(li.parentElement));
         if (scopes.length === 0) {
             const now = performance.now();
-            if (allowFallbackScan || now - lastDropdownFallbackScanAt >= 2500) {
+            if (allowFallbackScan || now - lastDropdownFallbackScanAt >= 6000) {
                 lastDropdownFallbackScanAt = now;
-                const cand = document.querySelectorAll('ul, [role="menu"], div');
-                for (let i = 0; i < cand.length && i < 1600; i++) {
+                const cand = document.querySelectorAll('ul, [role="menu"]');
+                for (let i = 0; i < cand.length && i < 400; i++) {
                     const el = cand[i];
                     if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
                     if (el.querySelector && el.querySelector('qx-usermenu-trigger')) continue;
                     const txt = el.textContent || '';
                     if (txt.length < 700 && /live\s+account/i.test(txt) && (/demo\s+account/i.test(txt) || /daily\s+limit/i.test(txt))) {
-                        if (el.tagName === 'DIV' && [...el.children].some(ch => /live\s+account/i.test(ch.textContent || '') && /demo\s+account/i.test(ch.textContent || ''))) {
-                            continue;
-                        }
                         addScope(el);
                     }
                 }
@@ -6909,7 +7007,7 @@
         const isStrictTxRoute = /transaction|history|payment|withdrawal/i.test(location.pathname || '');
         const hasCachedHeader = Boolean(cachedTxHeaderRow && cachedTxHeaderRow.isConnected);
         const now = performance.now();
-        if (!force && !isPayPath && !hasCachedHeader && now - lastTxScanAt < 1400) return;
+        if (!force && !isPayPath && !hasCachedHeader && now - lastTxScanAt < 5500) return;
         syncLiveConfigFromStorage();
         const txs = Array.isArray(panelConfig.transactions) ? panelConfig.transactions : [];
 
@@ -6923,7 +7021,7 @@
         }
 
         const signature = JSON.stringify(txs);
-        const minGap = isPayPath ? 420 : 1400;
+        const minGap = isPayPath ? 450 : 5500;
         if (!force && now - lastTxScanAt < minGap) return;
         lastTxScanAt = now;
 
@@ -7279,13 +7377,14 @@
         } catch (e) {}
 
         const now = performance.now();
-        if (forceTextSweep || now - lastFullBodyTextSweepAt >= 1200) {
+        if (forceTextSweep || now - lastFullBodyTextSweepAt >= 4500) {
             lastFullBodyTextSweepAt = now;
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
             let node;
             while ((node = walker.nextNode())) {
                 const txt = node.nodeValue;
                 if (!txt) continue;
+                if (txt.indexOf('demo') === -1 && txt.indexOf('DEMO') === -1 && txt.indexOf('Demo') === -1 && !/^\s*d\s*e\s*m\s*o\s*$/i.test(txt)) continue;
                 const parent = node.parentElement;
                 if (parent && (parent.closest('[data-qx-account="demo"], .grOBD, .p0Ijl, .qx-fake-tx-container, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-custom-trader-popover') || isDropdownAccountNode(parent))) {
                     continue;
@@ -7294,7 +7393,6 @@
                     parent.classList.add('qx-demo-watermark-hidden');
                     continue;
                 }
-                if (txt.indexOf('demo') === -1 && txt.indexOf('DEMO') === -1 && txt.indexOf('Demo') === -1) continue;
                 const inHdr = Boolean(parent && parent.closest('header, qx-usermenu-trigger, .v2KPX, .QE4Zb, .uoy2n'));
                 if (!inHdr && (/^demo\s+account$/i.test(txt.trim()) || /demo\s+balance/i.test(txt))) continue;
 
@@ -7321,7 +7419,7 @@
                     if (svg.classList.contains('qx-demo-watermark-hidden')) return;
                     if (!forceTextSweep) {
                         const prevSvgTs = __qxCleanSvgCache.get(svg);
-                        if (prevSvgTs && now - prevSvgTs < 2500) return;
+                        if (prevSvgTs && now - prevSvgTs < 8000) return;
                     }
                     if (svg.closest && svg.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, qx-usermenu-trigger, header, nav, [data-qx-account="demo"]')) {
                         __qxCleanSvgCache.set(svg, now);
@@ -7408,7 +7506,7 @@
             chartContainers.forEach(host => {
                 bgCandidates.add(host);
                 host.querySelectorAll('div, span, p').forEach(ch => {
-                    if (bgCandidates.size < 320) bgCandidates.add(ch);
+                    if (bgCandidates.size < 220) bgCandidates.add(ch);
                 });
             });
             bgCandidates.forEach(el => {
@@ -7417,7 +7515,7 @@
                 const elCls = typeof el.className === 'string' ? el.className : '';
                 if (!forceTextSweep) {
                     const cachedBg = __qxCleanBgCache.get(el);
-                    if (cachedBg && cachedBg.cls === elCls && now - cachedBg.ts < 2500) return;
+                    if (cachedBg && cachedBg.cls === elCls && now - cachedBg.ts < 8000) return;
                 }
                 if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, header, nav, .qx-fake-tx-container, .grOBD, .p0Ijl')) {
                     __qxCleanBgCache.set(el, { cls: elCls, ts: now });
@@ -7437,7 +7535,7 @@
                     const bef = getComputedStyle(el, '::before');
                     const aft = getComputedStyle(el, '::after');
                     const hasPseudoDemo = [bef, aft].some(ps => {
-                        if (!ps) return false;
+                        if (!ps || (ps.content === 'none' && ps.backgroundImage === 'none' && ps.maskImage === 'none')) return false;
                         const ct = (ps.content || '').replace(/['"]/g, '').replace(/[\s\u200b._-]+/g, '');
                         if (/^demo$/i.test(ct)) return true;
                         const pBg = ps.backgroundImage && ps.backgroundImage !== 'none' && isCssBgSvgDemo(ps.backgroundImage);
@@ -7671,7 +7769,7 @@
         } finally {
             qxIsFixing = false;
         }
-    }, 650);
+    }, 900);
 
     if (!window.__qxHeaderTriggerSyncBound) {
         window.__qxHeaderTriggerSyncBound = true;
@@ -7712,14 +7810,14 @@
         window.__qxScheduleHeaderResyncFast = () => {
             if (window.__qxExtPaused || !document.body) return;
             clearTimerList(resyncFastTimers);
-            [24, 95, 280, 700].forEach(ms => {
+            [30, 120, 340].forEach(ms => {
                 resyncFastTimers.push(setTimeout(syncHeaderTriggerOnlyNow, ms));
             });
         };
         window.__qxScheduleHeaderResyncBurst = () => {
             if (window.__qxExtPaused || !document.body) return;
             clearTimerList(resyncBurstTimers);
-            [16, 75, 240, 650].forEach(ms => {
+            [24, 110, 320].forEach(ms => {
                 resyncBurstTimers.push(setTimeout(syncAccountDropdownNow, ms));
             });
         };
@@ -7729,7 +7827,7 @@
             if (!t) return;
             clearTimerList(resyncBurstTimers);
             requestAnimationFrame(syncAccountDropdownNow);
-            [24, 90, 260].forEach(ms => {
+            [32, 120, 320].forEach(ms => {
                 resyncBurstTimers.push(setTimeout(syncAccountDropdownNow, ms));
             });
         };
@@ -7738,8 +7836,48 @@
     }
 
     let qxScheduledTimer = null;
+    let qxMutationRafId = 0;
     let qxLastMutationRun = 0;
+    let qxPendingMutFlags = { acct: false, wm: false, lb: false, tx: false };
     const IGNORED_MUTATION_SEL = '#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-profit-line, .qx-custom-user-row, .qx-custom-trader-popover, .qx-live-trigger-proxy, .qx-fake-tx-container, .qx-tx-toolbar';
+
+    const flushQueuedMutations = () => {
+        qxMutationRafId = 0;
+        if (window.__qxExtPaused || qxIsFixing || !document.body) return;
+        const flags = qxPendingMutFlags;
+        qxPendingMutFlags = { acct: false, wm: false, lb: false, tx: false };
+        qxIsFixing = true;
+        try {
+            const bal = getBalance();
+            if (flags.lb) removeBonusBanner(false);
+            if (flags.wm) {
+                lastFullBodyTextSweepAt = 0;
+                guardLive(true, bal);
+                fixAccountAndIcon(bal);
+                fixBalancesAndUI(bal);
+            } else if (flags.acct) {
+                const hasOpenDropdown = Boolean(document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [role="menu"]'));
+                if (hasOpenDropdown) {
+                    guardLive(false, bal);
+                } else {
+                    syncHeaderTriggerFast(bal);
+                }
+                fixAccountAndIcon(bal);
+                fixBalancesAndUI(bal);
+            }
+            if (flags.lb) {
+                lastLeaderboardCardScanAt = 0;
+                fixLeaderboardUI(bal, true);
+            }
+            if (flags.tx) {
+                cachedTxHeaderRow = null;
+                renderFakePaymentsHistory(true);
+            }
+            window.qxLiveObserver?.takeRecords();
+        } finally {
+            qxIsFixing = false;
+        }
+    };
 
     window.qxLiveObserver = new MutationObserver((mutations) => {
         if (window.__qxExtPaused || qxIsFixing || !document.body) return;
@@ -7748,12 +7886,21 @@
         let hasUrgentPromoOrLb = false;
         let hasTxMutation = false;
         let hasRelevant = false;
-        const limit = Math.min(mutations.length, 150);
+        let prevEl = null;
+        let prevIgnored = false;
+        const limit = Math.min(mutations.length, 100);
         for (let i = 0; i < limit; i++) {
             const m = mutations[i];
             const t = m.target;
             const el = t && t.nodeType === 1 ? t : t?.parentElement;
-            if (!el || !el.closest || el.closest(IGNORED_MUTATION_SEL)) continue;
+            if (!el) continue;
+            if (el === prevEl) {
+                if (prevIgnored) continue;
+            } else {
+                prevEl = el;
+                prevIgnored = !el.closest || Boolean(el.closest(IGNORED_MUTATION_SEL));
+                if (prevIgnored) continue;
+            }
 
             if (el.closest('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [data-qx-account], .RujZE, input.r29tN, qx-usermenu-trigger, .uoy2n, .v2KPX, .QE4Zb, header, [role="menu"]')) {
                 hasUrgentAccountUi = true;
@@ -7766,7 +7913,7 @@
                 }
             } else if (m.type === 'attributes') {
                 const av = el.getAttribute?.(m.attributeName || '') || '';
-                if (/\bdemo\b/i.test(av) && el.closest('header, .uoy2n, .v2KPX, .QE4Zb, qx-usermenu-trigger')) {
+                if (av && (av.indexOf('d') !== -1 || av.indexOf('D') !== -1) && /\bdemo\b/i.test(av) && el.closest('header, .uoy2n, .v2KPX, .QE4Zb, qx-usermenu-trigger')) {
                     hasUrgentAccountUi = true;
                     hasRelevant = true;
                 } else if (/watermark/i.test(av) || el.matches?.('.usFyP, [data-watermark], [class*="watermark" i]')) {
@@ -7783,7 +7930,7 @@
                     hasRelevant = true;
                 }
             } else if (m.addedNodes && m.addedNodes.length > 0) {
-                for (let j = 0; j < m.addedNodes.length && j < 16; j++) {
+                for (let j = 0; j < m.addedNodes.length && j < 12; j++) {
                     const added = m.addedNodes[j];
                     if (added && added.nodeType === 1) {
                         if (added.tagName === 'CANVAS' || added.matches?.('.usFyP, [data-watermark], [class*="watermark" i]') || added.querySelector?.('.usFyP, [data-watermark], [class*="watermark" i]')) {
@@ -7813,8 +7960,8 @@
                             hasUrgentPromoOrLb = true;
                             hasRelevant = true;
                         }
-                        if (added.childElementCount <= 120) {
-                            const txt = (added.textContent || '').slice(0, 1200);
+                        if (added.childElementCount <= 30) {
+                            const txt = (added.textContent || '').slice(0, 600);
                             if (txt.length < 220 && /live\s+account|demo\s+account|\$0\.00|\bdemo\b/i.test(txt)) {
                                 hasUrgentAccountUi = true;
                                 if (/\bdemo\b/i.test(txt) && !added.closest?.('header, qx-usermenu-trigger, .uoy2n, .v2KPX, .QE4Zb')) {
@@ -7853,43 +8000,24 @@
         if (!hasRelevant) return;
 
         if (hasUrgentAccountUi || hasUrgentWatermark || hasUrgentPromoOrLb || hasTxMutation) {
-            qxIsFixing = true;
-            try {
-                const bal = getBalance();
-                if (hasUrgentPromoOrLb) removeBonusBanner(false);
-                if (hasUrgentWatermark) {
-                    lastFullBodyTextSweepAt = 0;
-                    guardLive(true, bal);
-                    fixAccountAndIcon(bal);
-                    fixBalancesAndUI(bal);
-                } else if (hasUrgentAccountUi) {
-                    const hasOpenDropdown = Boolean(document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [role="menu"]'));
-                    if (hasOpenDropdown) {
-                        guardLive(false, bal);
-                    } else {
-                        syncHeaderTriggerFast(bal);
-                    }
-                    fixAccountAndIcon(bal);
-                    fixBalancesAndUI(bal);
-                }
-                if (hasUrgentPromoOrLb) {
-                    lastLeaderboardCardScanAt = 0;
-                    fixLeaderboardUI(bal, true);
-                }
-                if (hasTxMutation) {
-                    cachedTxHeaderRow = null;
-                    renderFakePaymentsHistory(true);
-                }
-                window.qxLiveObserver?.takeRecords();
-            } finally {
-                qxIsFixing = false;
+            if (hasUrgentAccountUi) {
+                qxPendingMutFlags.acct = true;
+                try {
+                    if (lastValidBalance !== null) syncTriggerNodesFast(lastValidBalance);
+                } catch (e) {}
+            }
+            if (hasUrgentWatermark) qxPendingMutFlags.wm = true;
+            if (hasUrgentPromoOrLb) qxPendingMutFlags.lb = true;
+            if (hasTxMutation) qxPendingMutFlags.tx = true;
+            if (!qxMutationRafId) {
+                qxMutationRafId = requestAnimationFrame(flushQueuedMutations);
             }
             return;
         }
 
         if (qxScheduledTimer) return;
         const elapsed = performance.now() - qxLastMutationRun;
-        const delay = elapsed >= 350 ? 0 : (350 - elapsed);
+        const delay = elapsed >= 450 ? 0 : (450 - elapsed);
         qxScheduledTimer = setTimeout(() => {
             qxScheduledTimer = null;
             qxLastMutationRun = performance.now();
