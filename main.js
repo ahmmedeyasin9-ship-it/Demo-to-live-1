@@ -2,13 +2,16 @@
  * 0X Premium Full Script (v3.8 - Base v2.4 + Zero-Lag, Exact Flags, Inline Tier SVGs, Desktop/Mobile Header, Fake Transactions & Popup Sync)
  * (Zero-Flicker DEMO Remove + Leaderboard Top-5/Plain-4+ Fix + Tier/Demo Isolation + Fake Transactions)
  */
-(function () {
+(function __qxEntryMain() {
     'use strict';
 
     const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+    try { sessionStorage.removeItem('__qxAutoBootCode'); } catch (e) {}
 
-    // --- 0A. EARLY SHADOW HOOK GUARD (Non-reloading sync attachShadow open-mode patch + passive balance sniffer) ---
-    (function(){if(window.__qxFastLock&&Element.prototype.attachShadow?.__qxOpenPatched)return;window.__qxFastLock=true;try{const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){w.Element.prototype.attachShadow=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pageWin&&pageWin!==w)pageWin.__qxUsermenuShadow=s;}}catch(e){}return s;};w.Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pageWin&&pageWin!==window)patchShadowProto(pageWin);const captureExisting=()=>{try{const cands=document.querySelectorAll('qx-usermenu-trigger, header *');for(let i=0;i<cands.length;i++){const el=cands[i];const sr=el&&(el.shadowRoot||el.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(el)));if(sr){if(!window.__qxShadowMap)window.__qxShadowMap=new WeakMap();window.__qxShadowMap.set(el,sr);if(el.localName==='qx-usermenu-trigger'||!window.__qxUsermenuShadow){window.__qxUsermenuShadow=sr;if(pageWin&&pageWin!==window)pageWin.__qxUsermenuShadow=sr;}}}}catch(e){}};captureExisting();if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demoBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"liveBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0)window.__qxNetworkBalance=bv;}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')||ct.includes('text')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string')extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string')extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}}catch(e){}})();
+    // --- 0A. EARLY SHADOW HOOK GUARD (1-time cached open-shadow unlock + auto-reboot + passive balance sniffer) ---
+    (function(){try{const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){w.Element.prototype.attachShadow=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pageWin&&pageWin!==w)pageWin.__qxUsermenuShadow=s;}}catch(e){}return s;};w.Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pageWin&&pageWin!==window)patchShadowProto(pageWin);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demoBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"liveBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(openSr){window.__qxUsermenuShadow=openSr;if(pageWin&&pageWin!==window)pageWin.__qxUsermenuShadow=openSr;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxUsermenuShadow){window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxFastLock)return;let recentReload=false;try{const at=Number(sessionStorage.getItem('__qxShadowReloadAt')||'0');recentReload=Boolean(at&&Date.now()-at<12000);}catch(e){}if(t&&!openSr&&!recentReload){window.__qxFastLock=true;window.__qxWaitShadowReload=true;try{sessionStorage.setItem('__qxShadowReloadAt',String(Date.now()));if(/demo-trade/i.test(location.href)){sessionStorage.setItem('qxSessionIsDemo','1');localStorage.setItem('qxStickyDemoMode','1');}}catch(e){}const hook='<script>(()=>{const o=Element.prototype.attachShadow;Element.prototype.attachShadow=function(a){if(a)a.mode="open";const s=o.call(this,a||{mode:"open"});try{this.__zeroxShadowRoot=s;if(this.tagName==="QX-USERMENU-TRIGGER"||/^QX-/i.test(this.tagName||""))window.__qxUsermenuShadow=s;}catch(e){}return s;};try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<'+'/script>';const bootSrc=typeof __qxEntryMain==='function'?('('+__qxEntryMain.toString().replace(/<\/(script)/gi,'<\\/$1')+ ')();'):'';const bootTag=bootSrc?('<script>(function(){const r=()=>{try{if(!window.__qxExtBooted){'+bootSrc+'}}catch(e){}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",r,{once:true});else setTimeout(r,0);})()<'+'/script>'):'';fetch(location.href,{cache:'force-cache'}).then(r=>{if(!r||!r.ok)throw new Error('fetch');return r.text();}).then(html=>{if(!html||html.length<200||(html.indexOf('<head>')===-1&&html.indexOf('<body')===-1))throw new Error('html');const hIdx=html.indexOf('<head>');let out=hIdx!==-1?(html.slice(0,hIdx+6)+hook+html.slice(hIdx+6)):('<head>'+hook+'</head>'+html);if(bootTag){const bIdx=out.lastIndexOf('</body>');out=bIdx!==-1?(out.slice(0,bIdx)+bootTag+out.slice(bIdx)):(out+bootTag);}window.__qxDocWriting=true;document.open();document.write(out);document.close();}).catch(()=>{window.__qxFastLock=false;window.__qxWaitShadowReload=false;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}if(typeof __qxEntryMain==='function')setTimeout(()=>{try{__qxEntryMain();}catch(e){}},50);});return;}window.__qxFastLock=true;}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
+    if (window.__qxWaitShadowReload) return;
+    window.__qxExtBooted = true;
 
     // --- 0. PERSISTENT CONFIG, PAUSE HOOKS & POPUP STORAGE SYNC ---
     window.__qxExtPaused = false;
@@ -987,7 +990,7 @@
                 if (tag !== 'svg' && !el.classList.contains('qx-pseudo-demo-hidden')) {
                     const clsNow = typeof el.className === 'string' ? el.className : '';
                     const cachedPseudo = __qxPseudoCheckCache ? __qxPseudoCheckCache.get(el) : null;
-                    if (forceCheck || !cachedPseudo || cachedPseudo.cls !== clsNow || (nowTs - cachedPseudo.ts) >= 8000) {
+                    if (forceCheck || !cachedPseudo || cachedPseudo.cls !== clsNow || (nowTs - cachedPseudo.ts) >= 20000) {
                         if (__qxPseudoCheckCache) __qxPseudoCheckCache.set(el, { cls: clsNow, ts: nowTs });
                         try {
                             const bf = window.getComputedStyle(el, '::before');
@@ -1134,7 +1137,9 @@
         const nowShadowTs = performance.now();
         if (!forceNow && __qxShadowLastSanitizeMap) {
             const prevTs = __qxShadowLastSanitizeMap.get(shadow) || 0;
-            if (nowShadowTs - prevTs < 32) return;
+            if (nowShadowTs - prevTs < 64) return;
+            __qxShadowLastSanitizeMap.set(shadow, nowShadowTs);
+        } else if (__qxShadowLastSanitizeMap) {
             __qxShadowLastSanitizeMap.set(shadow, nowShadowTs);
         }
         __qxShadowSanitizing = true;
@@ -1286,6 +1291,7 @@
             }
         } catch (e) {}
         finally {
+            try { shadow.__qxObs?.takeRecords(); } catch (e) {}
             __qxShadowSanitizing = false;
         }
         if (shadowBalChanged && parsedShadowBalVal !== null) {
@@ -1345,13 +1351,14 @@
                 pending = true;
                 requestAnimationFrame(() => {
                     try {
-                        if (!window.__qxExtPaused) sanitizeShadowRootNow(shadow, true);
+                        if (!window.__qxExtPaused) sanitizeShadowRootNow(shadow, false);
                         try { obs.takeRecords(); } catch (e) {}
                     } finally {
                         pending = false;
                     }
                 });
             });
+            shadow.__qxObs = obs;
             obs.observe(shadow, {
                 childList: true,
                 subtree: true,
@@ -1399,6 +1406,7 @@
 
             function getCanvasVisualScale(ctx) {
                 try {
+                    if (ctx && ctx._qxCachedScale > 0) return ctx._qxCachedScale;
                     if (ctx && typeof ctx.getTransform === 'function') {
                         const m = ctx.getTransform();
                         if (m) {
@@ -1406,7 +1414,9 @@
                             const sy = Math.hypot(m.c || 0, m.d || 0);
                             const dpr = (typeof window !== 'undefined' && window.devicePixelRatio > 0) ? window.devicePixelRatio : 1;
                             const s = Math.max(sx, sy);
-                            if (s > 0) return Math.max(1, s / dpr);
+                            const res = s > 0 ? Math.max(1, s / dpr) : 1;
+                            ctx._qxCachedScale = res;
+                            return res;
                         }
                     }
                 } catch (e) {}
@@ -1540,6 +1550,7 @@
                         this._qxCurveOps = 0;
                         this._qxLineOps = 0;
                         this._qxRectOps = 0;
+                        this._qxCachedScale = 0;
                         this._qxMinX = Infinity;
                         this._qxMaxX = -Infinity;
                         this._qxMinY = Infinity;
@@ -1674,8 +1685,14 @@
                 if (curveOps === 0 && lineOps < 7) return false;
 
                 const activeStyle = isStroke ? ctx.strokeStyle : ctx.fillStyle;
-                const lowAlpha = (ga > 0 && ga <= 0.38) || isLowAlphaCanvasStyle(activeStyle, 0.42);
-                const mutedOpaque = !lowAlpha && isStroke && isMutedWatermarkSlateStyle(activeStyle);
+                const parsedCol = typeof activeStyle === 'string' ? parseCanvasColorRgba(activeStyle) : null;
+                const lowAlpha = (ga > 0 && ga <= 0.38) || Boolean(parsedCol && Number.isFinite(parsedCol.a) && parsedCol.a > 0 && parsedCol.a <= 0.42);
+                let mutedOpaque = false;
+                if (!lowAlpha && isStroke && parsedCol) {
+                    const mx = Math.max(parsedCol.r, parsedCol.g, parsedCol.b);
+                    const mn = Math.min(parsedCol.r, parsedCol.g, parsedCol.b);
+                    mutedOpaque = (mx - mn <= 36) && mx >= 16 && mx <= 105;
+                }
                 if (!lowAlpha && !mutedOpaque) return false;
                 if (mutedOpaque && curveOps < 2 && lineOps < 7) return false;
 
@@ -1744,10 +1761,12 @@
                 const s = typeof text === 'string' ? text : String(text ?? '');
                 if (!s) return false;
                 // Numeric / currency / percentage / axis time labels bail out immediately
-                if (/^[-+$€£¥₹\d.,:%/\s]+$/.test(s)) return false;
+                if (!/[a-zA-Z]/.test(s)) return false;
+                if (s.length > 36 && s.indexOf('d') === -1 && s.indexOf('D') === -1) return false;
                 const compact = s.replace(/[\s\u200b\u00a0._-]+/g, '').toLowerCase();
                 if (!compact) return false;
                 if (compact.includes('demo')) return true;
+                if (compact.length > 24 && !/^[demo]+$/.test(compact)) return false;
                 const fontPx = parseCanvasFontPx(ctx?.font);
                 const visualPx = fontPx >= 10 ? (fontPx * getCanvasVisualScale(ctx)) : fontPx;
                 const ga = typeof ctx?.globalAlpha === 'number' ? ctx.globalAlpha : 1;
@@ -2504,9 +2523,17 @@
                 return out;
             }
 
+            let __qxLastFastShadowProbe = 0;
             function maybeCaptureClosedShadowFast(node) {
                 if (window.__qxUsermenuShadow || !node) return;
-                if (node.localName === 'qx-usermenu-trigger' || (typeof node.getRootNode === 'function' && node.getRootNode() !== document)) {
+                if (node.localName === 'qx-usermenu-trigger') {
+                    captureClosedShadowFromNode(node);
+                    return;
+                }
+                const nowP = performance.now();
+                if (nowP - __qxLastFastShadowProbe < 140) return;
+                __qxLastFastShadowProbe = nowP;
+                if (typeof node.getRootNode === 'function' && node.getRootNode() !== document) {
                     captureClosedShadowFromNode(node);
                 }
             }
@@ -2775,42 +2802,45 @@
                         const origSetAttr = ElProto.setAttribute;
                         if (origSetAttr) {
                             ElProto.setAttribute = function (name, val) {
-                                maybeCaptureClosedShadowFast(this);
-                                if (typeof val === 'string' && !window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused)) {
-                                    if (val.indexOf('icon-academic') !== -1) {
-                                        const rootNode = typeof this.getRootNode === 'function' ? this.getRootNode() : null;
-                                        const inShadow = Boolean(rootNode && rootNode.nodeType === 11);
-                                        const inLightHeaderOutsideTrigger = Boolean(
-                                            !inShadow &&
-                                            this.closest &&
-                                            this.closest('header, .v2KPX, .QE4Zb, .uoy2n') &&
-                                            !this.closest('qx-usermenu-trigger, .qx-live-trigger-proxy, .grOBD, .p0Ijl') &&
-                                            (document.querySelector('.qx-live-trigger-proxy') || [...document.querySelectorAll('qx-usermenu-trigger')].some(t => getAccessibleShadow(t)))
-                                        );
-                                        if (inLightHeaderOutsideTrigger) {
-                                            const svgHost = this.tagName?.toLowerCase() === 'svg' ? this : this.closest('svg');
-                                            if (svgHost) hideExtraLevelSvg(svgHost);
-                                        } else {
-                                            const tierId = typeof getLevel === 'function' ? getLevel(typeof lastValidBalance === 'number' ? lastValidBalance : 0) : 'icon-profile-level-standart';
-                                            val = val.replace(/icon-academic/g, tierId);
-                                        }
-                                    }
-                                    if (val.length < 80 && (val.indexOf('d') !== -1 || val.indexOf('D') !== -1) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive) && /^(?:data-(?:label|type|mode|name|account(?:-type)?)|aria-label|title|label)$/i.test(String(name || ''))) {
-                                        if (isInsideHeaderDeep(this, val) && !isProtectedNode(this, val) && /\bdemo\b/i.test(stripZeroWidth(val))) {
-                                            const cv = stripZeroWidth(val).trim();
-                                            if (/^demo$/i.test(cv)) {
-                                                val = val === 'demo' ? 'live' : (val === 'Demo' ? 'Live' : 'LIVE');
-                                            } else if (/^demo\s+account$/i.test(cv)) {
-                                                val = val === val.toLowerCase() ? 'live account' : 'LIVE ACCOUNT';
+                                if (typeof val === 'string' && val.length > 0 && !window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused)) {
+                                    const hasInterest = val.indexOf('d') !== -1 || val.indexOf('D') !== -1 || val.indexOf('icon-academic') !== -1 || name === 'checked';
+                                    if (hasInterest) {
+                                        maybeCaptureClosedShadowFast(this);
+                                        if (val.indexOf('icon-academic') !== -1) {
+                                            const rootNode = typeof this.getRootNode === 'function' ? this.getRootNode() : null;
+                                            const inShadow = Boolean(rootNode && rootNode.nodeType === 11);
+                                            const inLightHeaderOutsideTrigger = Boolean(
+                                                !inShadow &&
+                                                this.closest &&
+                                                this.closest('header, .v2KPX, .QE4Zb, .uoy2n') &&
+                                                !this.closest('qx-usermenu-trigger, .qx-live-trigger-proxy, .grOBD, .p0Ijl') &&
+                                                (document.querySelector('.qx-live-trigger-proxy') || [...document.querySelectorAll('qx-usermenu-trigger')].some(t => getAccessibleShadow(t)))
+                                            );
+                                            if (inLightHeaderOutsideTrigger) {
+                                                const svgHost = this.tagName?.toLowerCase() === 'svg' ? this : this.closest('svg');
+                                                if (svgHost) hideExtraLevelSvg(svgHost);
+                                            } else {
+                                                const tierId = typeof getLevel === 'function' ? getLevel(typeof lastValidBalance === 'number' ? lastValidBalance : 0) : 'icon-profile-level-standart';
+                                                val = val.replace(/icon-academic/g, tierId);
                                             }
                                         }
-                                    }
-                                    if (this.tagName === 'INPUT' && this.type === 'radio' && String(name || '').toLowerCase() === 'checked' && !this.closest?.('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) {
-                                        const row = this.closest?.('li, [role="menuitem"], [role="option"], [data-qx-account]');
-                                        const isDemoR = this.value === 'demo' || Boolean(row && (row.getAttribute('data-qx-account') === 'demo' || /demo\s+account/i.test(row.textContent || '') || row.querySelector('a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"], input[value="demo"]')));
-                                        const isLiveR = !isDemoR && (this.value === 'live' || Boolean(row && (row.getAttribute('data-qx-account') === 'live' || /live\s+account/i.test(row.textContent || ''))));
-                                        if (isDemoR) return;
-                                        if (isLiveR) val = 'checked';
+                                        if (val.length < 80 && (val.indexOf('d') !== -1 || val.indexOf('D') !== -1) && !window.__qxWritingOwnLive && !(pageWin && pageWin.__qxWritingOwnLive) && /^(?:data-(?:label|type|mode|name|account(?:-type)?)|aria-label|title|label)$/i.test(String(name || ''))) {
+                                            if (isInsideHeaderDeep(this, val) && !isProtectedNode(this, val) && /\bdemo\b/i.test(stripZeroWidth(val))) {
+                                                const cv = stripZeroWidth(val).trim();
+                                                if (/^demo$/i.test(cv)) {
+                                                    val = val === 'demo' ? 'live' : (val === 'Demo' ? 'Live' : 'LIVE');
+                                                } else if (/^demo\s+account$/i.test(cv)) {
+                                                    val = val === val.toLowerCase() ? 'live account' : 'LIVE ACCOUNT';
+                                                }
+                                            }
+                                        }
+                                        if (this.tagName === 'INPUT' && this.type === 'radio' && String(name || '').toLowerCase() === 'checked' && !this.closest?.('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) {
+                                            const row = this.closest?.('li, [role="menuitem"], [role="option"], [data-qx-account]');
+                                            const isDemoR = this.value === 'demo' || Boolean(row && (row.getAttribute('data-qx-account') === 'demo' || /demo\s+account/i.test(row.textContent || '') || row.querySelector('a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"], input[value="demo"]')));
+                                            const isLiveR = !isDemoR && (this.value === 'live' || Boolean(row && (row.getAttribute('data-qx-account') === 'live' || /live\s+account/i.test(row.textContent || ''))));
+                                            if (isDemoR) return;
+                                            if (isLiveR) val = 'checked';
+                                        }
                                     }
                                 }
                                 return origSetAttr.call(this, name, val);
@@ -3277,14 +3307,24 @@
             if (n !== null && Number.isFinite(n)) return saveValidBalanceCache(n);
         }
 
-        const headerCandidates = document.querySelectorAll('.zt1hG, .RyAkb .uoy2n, .uoy2n, .QE4Zb, .v2KPX, header [class*="balance"], header *');
+        const nowMemo = performance.now();
+        if (window.__qxBalMemoAt && (nowMemo - window.__qxBalMemoAt < 180) && window.__qxBalMemoVal !== undefined) {
+            return window.__qxBalMemoVal;
+        }
+        const memoReturn = (val) => {
+            window.__qxBalMemoVal = val;
+            window.__qxBalMemoAt = performance.now();
+            return val;
+        };
+
+        const headerCandidates = document.querySelectorAll('.zt1hG, .RyAkb .uoy2n, .uoy2n, .QE4Zb, .v2KPX, header [class*="balance" i], header [class*="user" i], header button, header a');
         for (const el of headerCandidates) {
             if (!el || el.nodeType !== 1 || el.childElementCount > 6) continue;
             if (el.closest('.qx-live-trigger-proxy, .grOBD, [data-qx-account], #settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal')) continue;
             const text = (el.textContent || '').trim();
             if (!text.includes('$') || text.length > 48 || /daily limit|deposit|profit|payout/i.test(text)) continue;
             const n = parseDollarAmount(text);
-            if (n !== null && Number.isFinite(n)) return saveValidBalanceCache(n);
+            if (n !== null && Number.isFinite(n)) return memoReturn(saveValidBalanceCache(n));
         }
 
         if (typeof findAccountDropdownScopes === 'function') {
@@ -3299,7 +3339,7 @@
                 if (targetRow) {
                     const savedOrig = targetRow.querySelector('[data-qx-orig-demo-text]')?.dataset?.qxOrigDemoText;
                     const n = parseDollarAmount(savedOrig || targetRow.textContent || '');
-                    if (n !== null && Number.isFinite(n)) return saveValidBalanceCache(n);
+                    if (n !== null && Number.isFinite(n)) return memoReturn(saveValidBalanceCache(n));
                 }
             }
         }
@@ -3307,10 +3347,10 @@
         let netBal = preferDemo
             ? (window.__qxNetworkDemoBalance ?? window.__qxNetworkBalance)
             : (window.__qxNetworkLiveBalance ?? window.__qxNetworkBalance);
-        if (typeof netBal === 'number' && Number.isFinite(netBal)) return saveValidBalanceCache(netBal);
+        if (typeof netBal === 'number' && Number.isFinite(netBal)) return memoReturn(saveValidBalanceCache(netBal));
 
         const nowFib = performance.now();
-        if (!window.__qxLastFibBfsAt || nowFib - window.__qxLastFibBfsAt >= 800) {
+        if (!window.__qxLastFibBfsAt || nowFib - window.__qxLastFibBfsAt >= 3200) {
             window.__qxLastFibBfsAt = nowFib;
             try {
                 const seedEls = [
@@ -3337,23 +3377,23 @@
                         if (!visited.has(rc)) { visited.add(rc); queue.push(rc); }
                     }
                 }
-                for (let qi = 0; qi < queue.length && qi < 90; qi++) {
+                for (let qi = 0; qi < queue.length && qi < 50; qi++) {
                     const fib = queue[qi];
                     const found = extractBalanceFromObj(fib.memoizedProps, preferDemo) ?? extractBalanceFromObj(fib.pendingProps, preferDemo);
-                    if (found !== null && Number.isFinite(found)) return saveValidBalanceCache(found);
+                    if (found !== null && Number.isFinite(found)) return memoReturn(saveValidBalanceCache(found));
                     let st = fib.memoizedState;
-                    for (let hs = 0; hs < 10 && st; hs++) {
+                    for (let hs = 0; hs < 8 && st; hs++) {
                         const hb = extractBalanceFromObj(st.memoizedState, preferDemo);
-                        if (hb !== null && Number.isFinite(hb)) return saveValidBalanceCache(hb);
+                        if (hb !== null && Number.isFinite(hb)) return memoReturn(saveValidBalanceCache(hb));
                         st = st.next;
                     }
-                    if (fib.child && !visited.has(fib.child) && queue.length < 90) { visited.add(fib.child); queue.push(fib.child); }
-                    if (fib.sibling && !visited.has(fib.sibling) && queue.length < 90) { visited.add(fib.sibling); queue.push(fib.sibling); }
+                    if (fib.child && !visited.has(fib.child) && queue.length < 50) { visited.add(fib.child); queue.push(fib.child); }
+                    if (fib.sibling && !visited.has(fib.sibling) && queue.length < 50) { visited.add(fib.sibling); queue.push(fib.sibling); }
                 }
             } catch (e) {}
         }
 
-        if (lastValidBalance !== null) return lastValidBalance;
+        if (lastValidBalance !== null) return memoReturn(lastValidBalance);
         try {
             const storedNet = preferDemo ? sessionStorage.getItem('__qxNetDemoBal') : null;
             const cachedStr = storedNet || sessionStorage.getItem('__qxLastValidBal');
@@ -3361,11 +3401,11 @@
                 const parsedC = parseFloat(cachedStr);
                 if (Number.isFinite(parsedC) && parsedC >= 0) {
                     lastValidBalance = parsedC;
-                    return parsedC;
+                    return memoReturn(parsedC);
                 }
             }
         } catch (e) {}
-        return null;
+        return memoReturn(null);
     }
 
     let lastBonusScanAt = 0;
@@ -3435,19 +3475,19 @@
 
     function removeBonusBanner(force) {
         const now = performance.now();
-        if (!force && now - lastBonusScanAt < 2800) return;
+        if (!force && now - lastBonusScanAt < 4000) return;
         lastBonusScanAt = now;
         const hiddenEls = document.querySelectorAll('.qx-bonus-banner-hidden');
         for (let i = 0; i < hiddenEls.length; i++) {
             if (isProtectedNonBannerEl(hiddenEls[i])) unhideProtectedBannerMistake(hiddenEls[i]);
         }
-        const promoCandidates = document.querySelectorAll('[class*="promo" i], [class*="bonus" i], [class*="banner" i], [class*="offer" i], a[href*="deposit" i]');
+        const promoCandidates = document.querySelectorAll('[class*="promo" i], [class*="bonus" i], [class*="banner" i], [class*="offer" i]');
         for (let i = 0; i < promoCandidates.length; i++) {
             const el = promoCandidates[i];
             if (el.childElementCount > 24 || el.classList.contains('qx-bonus-banner-hidden') || isProtectedNonBannerEl(el)) continue;
             hideBannerBox(el);
         }
-        if (document.body && (force || now - lastBonusBodyTreeScanAt >= 8000)) {
+        if (document.body && (force || now - lastBonusBodyTreeScanAt >= 16000)) {
             lastBonusBodyTreeScanAt = now;
             const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
             let tn;
@@ -3639,7 +3679,7 @@
         }
         cachedLeaderboardCard = null;
         const now = performance.now();
-        if (!force && now - lastLeaderboardCardScanAt < 4500) return null;
+        if (!force && now - lastLeaderboardCardScanAt < 6500) return null;
         lastLeaderboardCardScanAt = now;
 
         const scopedHosts = document.querySelectorAll('aside, [class*="leader" i], [class*="rating" i], [class*="aside" i], [class*="sidebar" i], [class*="drawer" i], [role="dialog"]');
@@ -3661,7 +3701,7 @@
             }
         }
         let sawYourPosText = false;
-        if (!best && document.body) {
+        if (!best && force && document.body) {
             const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
             let tn;
             while ((tn = tw.nextNode())) {
@@ -3688,7 +3728,7 @@
                 }
             }
         }
-        if (!best && (force || sawYourPosText)) {
+        if (!best && sawYourPosText) {
             const divs = document.querySelectorAll('section, div');
             for (let i = 0; i < divs.length && i < 1200; i++) {
                 const el = divs[i];
@@ -6344,16 +6384,14 @@
         const tier = getTierInfo(balance);
         const profitNodes = directProfitNodes;
 
-        if (profitNodes.length === 0) {
-            const searchRoot = dropdownRoot || document.body;
-            if (searchRoot) {
-                const tw = document.createTreeWalker(searchRoot, NodeFilter.SHOW_TEXT, null, false);
-                let tn;
-                while ((tn = tw.nextNode())) {
-                    const tv = (tn.nodeValue || '').trim();
-                    if (/^\+\d+%\s*profit$/i.test(tv) && tn.parentElement && !tn.parentElement.closest('#settingsPopup, #qxPopupTxOverlay')) {
-                        profitNodes.push(tn.parentElement);
-                    }
+        if (profitNodes.length === 0 && dropdownRoot) {
+            const tw = document.createTreeWalker(dropdownRoot, NodeFilter.SHOW_TEXT, null, false);
+            let tn;
+            let scanned = 0;
+            while ((tn = tw.nextNode()) && scanned++ < 300) {
+                const tv = (tn.nodeValue || '').trim();
+                if (/^\+\d+%\s*profit$/i.test(tv) && tn.parentElement && !tn.parentElement.closest('#settingsPopup, #qxPopupTxOverlay')) {
+                    profitNodes.push(tn.parentElement);
                 }
             }
         }
@@ -6503,25 +6541,38 @@
         }
         if (scopes.length === 0 && document.body) {
             const now = performance.now();
-            if (allowFallbackScan || now - lastDropdownFallbackScanAt >= 2000) {
+            if (allowFallbackScan || now - lastDropdownFallbackScanAt >= 6000) {
                 lastDropdownFallbackScanAt = now;
-                const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-                let tn;
-                while ((tn = tw.nextNode())) {
-                    const v = tn.nodeValue;
-                    if (!v || v.length > 36 || (v.indexOf('Account') === -1 && v.indexOf('account') === -1)) continue;
-                    if (/^(?:live|demo)\s+account$/i.test(stripZeroWidth(v).trim())) {
-                        let p = tn.parentElement;
-                        if (!p || p.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
-                        for (let up = 0; up < 6 && p && p !== document.body; up++) {
-                            const txt = p.textContent || '';
-                            if (txt.length < 950 && /live\s+account/i.test(txt) && /demo\s+account/i.test(txt)) {
-                                addScope(p);
-                                break;
+                const overlayContainers = document.querySelectorAll('[role="dialog"], [role="menu"], [class*="dropdown" i], [class*="popover" i], [class*="usermenu" i]');
+                for (let oi = 0; oi < overlayContainers.length && scopes.length === 0; oi++) {
+                    const oc = overlayContainers[oi];
+                    if (oc.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
+                    const ocTxt = oc.textContent || '';
+                    if (ocTxt.length > 0 && ocTxt.length < 1800 && /live\s+account/i.test(ocTxt) && /demo\s+account/i.test(ocTxt)) {
+                        addScope(oc);
+                        break;
+                    }
+                }
+                if (scopes.length === 0 && allowFallbackScan) {
+                    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+                    let tn;
+                    let walkCount = 0;
+                    while ((tn = tw.nextNode()) && walkCount++ < 700) {
+                        const v = tn.nodeValue;
+                        if (!v || v.length > 36 || (v.indexOf('Account') === -1 && v.indexOf('account') === -1)) continue;
+                        if (/^(?:live|demo)\s+account$/i.test(stripZeroWidth(v).trim())) {
+                            let p = tn.parentElement;
+                            if (!p || p.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
+                            for (let up = 0; up < 6 && p && p !== document.body; up++) {
+                                const txt = p.textContent || '';
+                                if (txt.length < 950 && /live\s+account/i.test(txt) && /demo\s+account/i.test(txt)) {
+                                    addScope(p);
+                                    break;
+                                }
+                                p = p.parentElement;
                             }
-                            p = p.parentElement;
+                            if (scopes.length > 0) break;
                         }
-                        if (scopes.length > 0) break;
                     }
                 }
             }
@@ -7253,7 +7304,13 @@
         const isStrictTxRoute = /transaction|history|payment|withdrawal/i.test(location.pathname || '');
         const hasCachedHeader = Boolean(cachedTxHeaderRow && cachedTxHeaderRow.isConnected);
         const now = performance.now();
-        if (!force && !isPayPath && !hasCachedHeader && now - lastTxScanAt < 5500) return;
+        if (!force && !isPayPath && !hasCachedHeader) {
+            if (now - lastTxScanAt < 8000) return;
+            if (!document.querySelector('table, [role="dialog"]')) {
+                lastTxScanAt = now;
+                return;
+            }
+        }
         syncLiveConfigFromStorage();
         const txs = Array.isArray(panelConfig.transactions) ? panelConfig.transactions : [];
 
@@ -7633,7 +7690,7 @@
         } catch (e) {}
 
         const now = performance.now();
-        if (forceTextSweep || now - lastFullBodyTextSweepAt >= 4500) {
+        if (forceTextSweep || now - lastFullBodyTextSweepAt >= 10000) {
             lastFullBodyTextSweepAt = now;
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
             let node;
@@ -7679,9 +7736,9 @@
                     if (svg.classList.contains('qx-demo-watermark-hidden')) return;
                     if (!forceTextSweep) {
                         const prevSvgTs = __qxCleanSvgCache.get(svg);
-                        if (prevSvgTs && now - prevSvgTs < 8000) return;
+                        if (prevSvgTs && now - prevSvgTs < 30000) return;
                     }
-                    if (svg.closest && svg.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, qx-usermenu-trigger, header, nav, [data-qx-account="demo"]')) {
+                    if (svg.closest && svg.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, qx-usermenu-trigger, header, nav, button, a, [role="button"], .qx-tx-toolbar, .qx-live-trigger-proxy, [data-qx-account="demo"]')) {
                         __qxCleanSvgCache.set(svg, now);
                         return;
                     }
@@ -7698,15 +7755,17 @@
                         if (pathCount >= 2 && pathCount <= 28 && rectCount <= 4) {
                             try {
                                 const r = svg.getBoundingClientRect();
-                                const cs = getComputedStyle(svg);
-                                const op = parseFloat(cs.opacity || '1');
-                                const childOpacityEl = svg.querySelector('[opacity], [fill-opacity]');
-                                const childOp = childOpacityEl ? parseFloat(childOpacityEl.getAttribute('opacity') || childOpacityEl.getAttribute('fill-opacity') || '1') : 1;
-                                const isOverlay = cs.position === 'absolute' || cs.pointerEvents === 'none' || op <= 0.45 || childOp <= 0.45;
-                                const hasCandleGreen = Boolean(svg.querySelector('[fill*="#0faf59" i], [fill*="#2cac40" i], [stroke*="#0faf59" i]'));
-                                if (r.width >= 120 && r.height >= 40 && isOverlay && !hasCandleGreen) {
-                                    svg.classList.add('qx-demo-watermark-hidden');
-                                    return;
+                                if (r.width >= 120 && r.height >= 40) {
+                                    const cs = getComputedStyle(svg);
+                                    const op = parseFloat(cs.opacity || '1');
+                                    const childOpacityEl = svg.querySelector('[opacity], [fill-opacity]');
+                                    const childOp = childOpacityEl ? parseFloat(childOpacityEl.getAttribute('opacity') || childOpacityEl.getAttribute('fill-opacity') || '1') : 1;
+                                    const isOverlay = cs.position === 'absolute' || cs.pointerEvents === 'none' || op <= 0.45 || childOp <= 0.45;
+                                    const hasCandleGreen = Boolean(svg.querySelector('[fill*="#0faf59" i], [fill*="#2cac40" i], [stroke*="#0faf59" i]'));
+                                    if (isOverlay && !hasCandleGreen) {
+                                        svg.classList.add('qx-demo-watermark-hidden');
+                                        return;
+                                    }
                                 }
                             } catch (e) {}
                         }
@@ -7757,17 +7816,14 @@
             const chartContainers = new Set();
             document.querySelectorAll('canvas').forEach(cv => {
                 let p = cv.parentElement;
-                for (let up = 0; up < 4 && p && p !== document.body && p !== document.documentElement; up++) {
+                for (let up = 0; up < 3 && p && p !== document.body && p !== document.documentElement; up++) {
                     chartContainers.add(p);
                     p = p.parentElement;
                 }
             });
-            const bgCandidates = new Set(document.querySelectorAll('[style*="data:image/svg+xml" i], [style*="mask" i], [class*="chart" i], [class*="graph" i], [class*="plot" i], [id*="chart" i], [class*="canvas" i], [class*="trading" i] > div'));
+            const bgCandidates = new Set(document.querySelectorAll('[style*="data:image/svg+xml" i], [style*="mask" i], [class*="chart" i], [id*="chart" i]'));
             chartContainers.forEach(host => {
-                bgCandidates.add(host);
-                host.querySelectorAll('div, span, p').forEach(ch => {
-                    if (bgCandidates.size < 220) bgCandidates.add(ch);
-                });
+                if (bgCandidates.size < 45) bgCandidates.add(host);
             });
             bgCandidates.forEach(el => {
                 if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return;
@@ -7775,7 +7831,7 @@
                 const elCls = typeof el.className === 'string' ? el.className : '';
                 if (!forceTextSweep) {
                     const cachedBg = __qxCleanBgCache.get(el);
-                    if (cachedBg && cachedBg.cls === elCls && now - cachedBg.ts < 8000) return;
+                    if (cachedBg && cachedBg.cls === elCls && now - cachedBg.ts < 30000) return;
                 }
                 if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, header, nav, .qx-fake-tx-container, .grOBD, .p0Ijl')) {
                     __qxCleanBgCache.set(el, { cls: elCls, ts: now });
@@ -8098,32 +8154,42 @@
     let qxScheduledTimer = null;
     let qxMutationRafId = 0;
     let qxLastMutationRun = 0;
+    let qxLastInlineTriggerSync = 0;
+    let qxLastAcctFlushAt = 0;
+    let qxLastWmFlushAt = 0;
     let qxPendingMutFlags = { acct: false, wm: false, lb: false, tx: false };
-    const IGNORED_MUTATION_SEL = '#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-profit-line, .qx-custom-user-row, .qx-custom-trader-popover, .qx-live-trigger-proxy, .qx-fake-tx-container, .qx-tx-toolbar';
+    const IGNORED_MUTATION_SEL = '#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-profit-line, .qx-custom-user-row, .qx-custom-trader-popover, .qx-live-trigger-proxy, .qx-fake-tx-container, .qx-tx-toolbar, header [class*="timer" i], header [class*="time" i], header [class*="clock" i], canvas';
 
     const flushQueuedMutations = () => {
         qxMutationRafId = 0;
         if (window.__qxExtPaused || qxIsFixing || !document.body) return;
         const flags = qxPendingMutFlags;
         qxPendingMutFlags = { acct: false, wm: false, lb: false, tx: false };
+        const now = performance.now();
         qxIsFixing = true;
         try {
             const bal = getBalance();
             if (flags.lb) removeBonusBanner(false);
             if (flags.wm) {
-                lastFullBodyTextSweepAt = 0;
-                guardLive(true, bal);
+                const allowDeepWm = now - qxLastWmFlushAt >= 1500;
+                if (allowDeepWm) qxLastWmFlushAt = now;
+                guardLive(allowDeepWm, bal);
                 fixAccountAndIcon(bal);
                 fixBalancesAndUI(bal);
             } else if (flags.acct) {
                 const hasOpenDropdown = Boolean(document.querySelector('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [role="menu"]'));
-                if (hasOpenDropdown) {
-                    guardLive(false, bal);
+                if (hasOpenDropdown || now - qxLastAcctFlushAt >= 120) {
+                    qxLastAcctFlushAt = now;
+                    if (hasOpenDropdown) {
+                        guardLive(false, bal);
+                    } else {
+                        syncHeaderTriggerFast(bal);
+                    }
+                    fixAccountAndIcon(bal);
+                    fixBalancesAndUI(bal);
                 } else {
-                    syncHeaderTriggerFast(bal);
+                    syncTriggerNodesFast(bal);
                 }
-                fixAccountAndIcon(bal);
-                fixBalancesAndUI(bal);
             }
             if (flags.lb) {
                 lastLeaderboardCardScanAt = 0;
@@ -8139,6 +8205,7 @@
         }
     };
 
+    const ACCT_TRIGGER_SEL = '.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [data-qx-account], .RujZE, input.r29tN, qx-usermenu-trigger, .uoy2n, .v2KPX, .QE4Zb, [role="menu"]';
     window.qxLiveObserver = new MutationObserver((mutations) => {
         if (window.__qxExtPaused || qxIsFixing || !document.body) return;
         let hasUrgentAccountUi = false;
@@ -8148,7 +8215,7 @@
         let hasRelevant = false;
         let prevEl = null;
         let prevIgnored = false;
-        const limit = Math.min(mutations.length, 100);
+        const limit = Math.min(mutations.length, 80);
         for (let i = 0; i < limit; i++) {
             const m = mutations[i];
             const t = m.target;
@@ -8162,7 +8229,7 @@
                 if (prevIgnored) continue;
             }
 
-            if (el.closest('.grOBD, .p0Ijl, ul[class*="account" i], li.RDtBn, li[class*="RdTBn"], [data-qx-account], .RujZE, input.r29tN, qx-usermenu-trigger, .uoy2n, .v2KPX, .QE4Zb, header, [role="menu"]')) {
+            if (el.closest(ACCT_TRIGGER_SEL)) {
                 hasUrgentAccountUi = true;
                 hasRelevant = true;
                 if (m.type === 'attributes') {
@@ -8190,7 +8257,7 @@
                     hasRelevant = true;
                 }
             } else if (m.addedNodes && m.addedNodes.length > 0) {
-                for (let j = 0; j < m.addedNodes.length && j < 12; j++) {
+                for (let j = 0; j < m.addedNodes.length && j < 10; j++) {
                     const added = m.addedNodes[j];
                     if (added && added.nodeType === 1) {
                         if (added.tagName === 'CANVAS' || added.matches?.('.usFyP, [data-watermark], [class*="watermark" i]') || added.querySelector?.('.usFyP, [data-watermark], [class*="watermark" i]')) {
@@ -8220,7 +8287,7 @@
                             hasUrgentPromoOrLb = true;
                             hasRelevant = true;
                         }
-                        if (added.childElementCount <= 30) {
+                        if (added.childElementCount <= 25) {
                             const txt = (added.textContent || '').slice(0, 600);
                             if (txt.length < 220 && /live\s+account|demo\s+account|\$0\.00|\bdemo\b/i.test(txt)) {
                                 hasUrgentAccountUi = true;
@@ -8263,7 +8330,11 @@
             if (hasUrgentAccountUi) {
                 qxPendingMutFlags.acct = true;
                 try {
-                    if (lastValidBalance !== null) syncTriggerNodesFast(lastValidBalance);
+                    const nowSync = performance.now();
+                    if (lastValidBalance !== null && nowSync - qxLastInlineTriggerSync >= 60) {
+                        qxLastInlineTriggerSync = nowSync;
+                        syncTriggerNodesFast(lastValidBalance);
+                    }
                 } catch (e) {}
             }
             if (hasUrgentWatermark) qxPendingMutFlags.wm = true;
@@ -8277,7 +8348,7 @@
 
         if (qxScheduledTimer) return;
         const elapsed = performance.now() - qxLastMutationRun;
-        const delay = elapsed >= 450 ? 0 : (450 - elapsed);
+        const delay = elapsed >= 550 ? 0 : (550 - elapsed);
         qxScheduledTimer = setTimeout(() => {
             qxScheduledTimer = null;
             qxLastMutationRun = performance.now();
