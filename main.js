@@ -8,12 +8,12 @@
     const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
     try { sessionStorage.removeItem('__qxAutoBootCode'); } catch (e) {}
 
-    // --- 0A. EARLY SHADOW HOOK GUARD (1-time cached open-shadow unlock + auto-reboot + passive balance sniffer) ---
-    (function(){try{const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){w.Element.prototype.attachShadow=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pageWin&&pageWin!==w)pageWin.__qxUsermenuShadow=s;}}catch(e){}return s;};w.Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pageWin&&pageWin!==window)patchShadowProto(pageWin);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demoBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"liveBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(openSr){window.__qxUsermenuShadow=openSr;if(pageWin&&pageWin!==window)pageWin.__qxUsermenuShadow=openSr;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxUsermenuShadow){window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxFastLock)return;let recentReload=false;try{const at=Number(sessionStorage.getItem('__qxShadowReloadAt')||'0');recentReload=Boolean(at&&Date.now()-at<12000);}catch(e){}if(t&&!openSr&&!recentReload){window.__qxFastLock=true;window.__qxWaitShadowReload=true;try{sessionStorage.setItem('__qxShadowReloadAt',String(Date.now()));if(/demo-trade/i.test(location.href)){sessionStorage.setItem('qxSessionIsDemo','1');localStorage.setItem('qxStickyDemoMode','1');}}catch(e){}const hook='<script>(()=>{const o=Element.prototype.attachShadow;Element.prototype.attachShadow=function(a){if(a)a.mode="open";const s=o.call(this,a||{mode:"open"});try{this.__zeroxShadowRoot=s;if(this.tagName==="QX-USERMENU-TRIGGER"||/^QX-/i.test(this.tagName||""))window.__qxUsermenuShadow=s;}catch(e){}return s;};try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<'+'/script>';const bootSrc=typeof __qxEntryMain==='function'?('('+__qxEntryMain.toString().replace(/<\/(script)/gi,'<\\/$1')+ ')();'):'';const bootTag=bootSrc?('<script>(function(){const r=()=>{try{if(!window.__qxExtBooted){'+bootSrc+'}}catch(e){}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",r,{once:true});else setTimeout(r,0);})()<'+'/script>'):'';fetch(location.href,{cache:'force-cache'}).then(r=>{if(!r||!r.ok)throw new Error('fetch');return r.text();}).then(html=>{if(!html||html.length<200||(html.indexOf('<head>')===-1&&html.indexOf('<body')===-1))throw new Error('html');const hIdx=html.indexOf('<head>');let out=hIdx!==-1?(html.slice(0,hIdx+6)+hook+html.slice(hIdx+6)):('<head>'+hook+'</head>'+html);if(bootTag){const bIdx=out.lastIndexOf('</body>');out=bIdx!==-1?(out.slice(0,bIdx)+bootTag+out.slice(bIdx)):(out+bootTag);}window.__qxDocWriting=true;document.open();document.write(out);document.close();}).catch(()=>{window.__qxFastLock=false;window.__qxWaitShadowReload=false;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}if(typeof __qxEntryMain==='function')setTimeout(()=>{try{__qxEntryMain();}catch(e){}},50);});return;}window.__qxFastLock=true;}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
+    /* --- 0A. EARLY SHADOW HOOK GUARD (1-time cached open-shadow unlock + auto-reboot + passive balance sniffer) --- */
+    (function(){try{const pw=typeof unsafeWindow!=='undefined'?unsafeWindow:window;const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){w.Element.prototype.attachShadow=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pw&&pw!==w)pw.__qxUsermenuShadow=s;}}catch(e){}return s;};w.Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pw&&pw!==window)patchShadowProto(pw);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demoBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"liveBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(openSr){window.__qxUsermenuShadow=openSr;if(pw&&pw!==window)pw.__qxUsermenuShadow=openSr;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxUsermenuShadow){window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxFastLock)return;let recentReload=false;try{const at=Number(sessionStorage.getItem('__qxShadowReloadAt')||'0');recentReload=Boolean(at&&Date.now()-at<12000);}catch(e){}if(t&&!openSr&&!recentReload){window.__qxFastLock=true;window.__qxWaitShadowReload=true;try{sessionStorage.setItem('__qxShadowReloadAt',String(Date.now()));if(/demo-trade/i.test(location.href)){sessionStorage.setItem('qxSessionIsDemo','1');localStorage.setItem('qxStickyDemoMode','1');}}catch(e){}const hook='<script>(()=>{const o=Element.prototype.attachShadow;Element.prototype.attachShadow=function(a){if(a)a.mode="open";const s=o.call(this,a||{mode:"open"});try{this.__zeroxShadowRoot=s;if(this.tagName==="QX-USERMENU-TRIGGER"||/^QX-/i.test(this.tagName||""))window.__qxUsermenuShadow=s;}catch(e){}return s;};try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<'+'/script>';const bootSrc=typeof __qxEntryMain==='function'?('('+__qxEntryMain.toString().replace(/<\/(script)/gi,'<\\/$1')+ ')();'):'';const bootTag=bootSrc?('<script>(function(){const r=()=>{try{if(!window.__qxExtBooted){'+bootSrc+'}}catch(e){}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",r,{once:true});else setTimeout(r,0);window.addEventListener("load",r,{once:true});})()<'+'/script>'):'';const ac=typeof AbortController!=='undefined'?new AbortController():null;const tid=ac?setTimeout(()=>{try{ac.abort();}catch(e){}},3500):0;fetch(location.href,{cache:'force-cache',credentials:'same-origin',signal:ac?ac.signal:undefined}).then(r=>{if(tid)clearTimeout(tid);if(!r||!r.ok)throw new Error('fetch');return r.text();}).then(html=>{if(!html||html.length<200||(!/<head[\s>]/i.test(html)&&!/<body[\s>]/i.test(html)))throw new Error('html');let out=/<head[\s>]/i.test(html)?html.replace(/<head([^>]*)>/i,(m)=>m+hook):('<head>'+hook+'</head>'+html);if(bootTag){const bIdx=out.lastIndexOf('</body>');out=bIdx!==-1?(out.slice(0,bIdx)+bootTag+out.slice(bIdx)):(out+bootTag);}window.__qxDocWriting=true;document.open();document.write(out);document.close();}).catch(()=>{if(tid)clearTimeout(tid);window.__qxFastLock=false;window.__qxWaitShadowReload=false;if(typeof __qxEntryMain==='function')setTimeout(()=>{try{__qxEntryMain();}catch(e){}},50);});return;}window.__qxFastLock=true;}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
     if (window.__qxWaitShadowReload) return;
     window.__qxExtBooted = true;
 
-    // --- 0. PERSISTENT CONFIG, PAUSE HOOKS & POPUP STORAGE SYNC ---
+    /* --- 0. PERSISTENT CONFIG, PAUSE HOOKS & POPUP STORAGE SYNC --- */
     window.__qxExtPaused = false;
     try { pageWin.__qxExtPaused = false; } catch (e) {}
     window.__qxPauseServerRelease = function () {
@@ -435,7 +435,7 @@
 
     syncLiveConfigFromStorage();
 
-    // --- 1. EARLY SHADOW ROOT INTERCEPTOR + DESKTOP/MOBILE HEADER MODE + INLINE TIER SVG ---
+    /* --- 1. EARLY SHADOW ROOT INTERCEPTOR + DESKTOP/MOBILE HEADER MODE + INLINE TIER SVG --- */
     let cachedDesktopMode = null;
     let cachedDesktopModeAt = 0;
     let cachedDesktopShadowSeen = false;
@@ -596,7 +596,7 @@
         const href = `${base}#${targetCls}`;
 
         if (allowShadowAppend) {
-            // Inside <qx-usermenu-trigger> shadow root: keep ONLY ONE active level icon SVG and hide any duplicate/inactive level or academic SVGs
+            /* Inside <qx-usermenu-trigger> shadow root: keep ONLY ONE active level icon SVG and hide any duplicate/inactive level or academic SVGs */
             const shadowScope = (container.nodeType === 11 ? container : (typeof container.getRootNode === 'function' ? container.getRootNode() : null));
             const searchScope = (shadowScope && shadowScope.nodeType === 11) ? shadowScope : container;
             searchScope.querySelectorAll('svg.qx-level-icon').forEach(el => {
@@ -645,7 +645,7 @@
             return;
         }
 
-        // Light DOM header container (.v2KPX / .QE4Zb / .uoy2n / dynamic header trigger)
+        /* Light DOM header container (.v2KPX / .QE4Zb / .uoy2n / dynamic header trigger) */
         const activeShadowOrProxy = Boolean(
             document.querySelector('.qx-live-trigger-proxy') ||
             [...document.querySelectorAll('qx-usermenu-trigger')].some(t => !t.classList.contains('qx-proxied-trigger-hidden') && getAccessibleShadow(t))
@@ -1369,7 +1369,7 @@
         } catch (e) {}
     }
 
-    // --- 2. EARLY UNIVERSAL BACKGROUND DEMO WATERMARK INTERCEPTOR (Canvas2D + Vector Glyph + Path2D + OffscreenCanvas + WebGL + SVG Image) ---
+    /* --- 2. EARLY UNIVERSAL BACKGROUND DEMO WATERMARK INTERCEPTOR (Canvas2D + Vector Glyph + Path2D + OffscreenCanvas + WebGL + SVG Image) --- */
     (function earlyPatch() {
         try {
             if (window.__qxEarlyWatermarkPatchedV4) return;
@@ -1674,7 +1674,7 @@
                 const ga = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
                 if (ga > 0 && ga < 0.08) return true;
 
-                // Ultra-fast numeric pre-filter BEFORE any color parsing or ctx.getTransform()
+                /* Ultra-fast numeric pre-filter BEFORE any color parsing or ctx.getTransform() */
                 const src = (pathArg && typeof pathArg === 'object' && (pathArg._qxCurveOps !== undefined || pathArg._qxLineOps !== undefined))
                     ? pathArg
                     : ctx;
@@ -1718,7 +1718,7 @@
                         if (b64m && b64m[1]) {
                             decoded = atob(b64m[1].replace(/-/g, '+').replace(/_/g, '/'));
                         } else {
-                            decoded = decodeURIComponent(cleanSrc.replace(/%(?![0-9a-fA-F]{2})/g, '%25'));
+                            decoded = decodeURIComponent(cleanSrc.replace(/%(?![0-9a-fA-F]{2})/g, '%' + '25'));
                         }
                     } catch (e) {}
                     return /\bdemo\b/i.test(decoded) || /<text[^>]*>\s*d\s*e\s*m\s*o\s*<\/text>/i.test(decoded);
@@ -1760,7 +1760,7 @@
                 if (window.__qxExtPaused) return false;
                 const s = typeof text === 'string' ? text : String(text ?? '');
                 if (!s) return false;
-                // Numeric / currency / percentage / axis time labels bail out immediately
+                /* Numeric / currency / percentage / axis time labels bail out immediately */
                 if (!/[a-zA-Z]/.test(s)) return false;
                 if (s.length > 36 && s.indexOf('d') === -1 && s.indexOf('D') === -1) return false;
                 const compact = s.replace(/[\s\u200b\u00a0._-]+/g, '').toLowerCase();
@@ -1988,7 +1988,7 @@
         } catch (e) {}
     })();
 
-    // --- 3. UI STYLES (FIXED PERFECT CIRCLE FLAG, NON-SQUISHED AVATAR, TOP-3 MEDALS & FAKE TX) ---
+    /* --- 3. UI STYLES (FIXED PERFECT CIRCLE FLAG, NON-SQUISHED AVATAR, TOP-3 MEDALS & FAKE TX) --- */
     const injectPremiumStyles = () => {
         const existing = document.getElementById('premium-styles');
         if (existing) existing.remove();
@@ -2421,7 +2421,7 @@
     };
     injectPremiumStyles();
 
-    // --- 4. SYNCHRONOUS DOM INTERCEPTORS (Zero-Flicker DEMO Blocker, Popup Protected) ---
+    /* --- 4. SYNCHRONOUS DOM INTERCEPTORS (Zero-Flicker DEMO Blocker, Popup Protected) --- */
     (function syncDomPatch() {
         try {
             if (window.__zeroxSyncDomPatched) return;
@@ -2882,7 +2882,7 @@
         } catch (e) {}
     })();
 
-    // --- 5. CLEANUP PREVIOUS INSTANCES ---
+    /* --- 5. CLEANUP PREVIOUS INSTANCES --- */
     window.qxLiveObserver?.disconnect();
     window.qxTitleObserver?.disconnect();
     clearInterval(window.qxUrlForceInterval);
@@ -2895,7 +2895,7 @@
     document.getElementById('qx-gear-btn')?.remove();
     document.getElementById('qx-tx-overlay')?.remove();
 
-    // --- 6. URL & TITLE GUARDS ---
+    /* --- 6. URL & TITLE GUARDS --- */
     try {
         if (/\/demo-trade/i.test(window.location.pathname || '') || /demo-trade/i.test(window.location.href || '')) {
             sessionStorage.setItem('qxSessionIsDemo', '1');
@@ -3053,7 +3053,7 @@
         cleanTitle();
     }, 250);
 
-    // --- 7. CORE HELPERS (REAL LIVE BALANCE + CACHED FALLBACK + EXACT CIRCULAR FLAGS) ---
+    /* --- 7. CORE HELPERS (REAL LIVE BALANCE + CACHED FALLBACK + EXACT CIRCULAR FLAGS) --- */
     function escapeHtml(str) {
         return String(str ?? '')
             .replace(/&/g, '&amp;')
@@ -3606,7 +3606,7 @@
         return DEFAULT_USER_AVATAR_SVG;
     }
 
-    // --- 8. INJECT STYLES ---
+    /* --- 8. INJECT STYLES --- */
     const deepFixStyle = document.createElement('style');
     deepFixStyle.id = 'qx-deep-fix';
     deepFixStyle.textContent = `
@@ -3656,7 +3656,7 @@
     `;
     (document.head || document.documentElement).appendChild(profitLineStyle);
 
-    // --- 9. LEADERBOARD & PROFIT LOGIC ---
+    /* --- 9. LEADERBOARD & PROFIT LOGIC --- */
     let cachedLeaderboardCard = null;
     let lastLeaderboardCardScanAt = 0;
     let cachedLeaderboardListContainer = null;
@@ -5065,7 +5065,7 @@
 
     let qxTraderPopoverHideTimer = null;
 
-    // --- REAL TRADE DATA COLLECTOR (NO RANDOM NUMBERS: NETWORK + DOM + REACT + BALANCE DELTA) ---
+    /* --- REAL TRADE DATA COLLECTOR (NO RANDOM NUMBERS: NETWORK + DOM + REACT + BALANCE DELTA) --- */
     const REAL_TRADES_SESSION_KEY = 'qx_real_closed_trades_v1';
     const realStore = window.__qxRealTradesStore || (window.__qxRealTradesStore = {
         trades: [],
@@ -5125,7 +5125,7 @@
         const key = String(entry.id || `${entry.source || 'tr'}_${Math.round(ts / 1000)}_${amount.toFixed(2)}_${profit.toFixed(2)}`);
         if (realStore.seenKeys.has(key)) return false;
 
-        // Avoid double-counting a delta fallback trade if network/DOM already captured the exact same trade
+        /* Avoid double-counting a delta fallback trade if network/DOM already captured the exact same trade */
         const isDeltaSource = entry.source === 'delta' || entry.source === 'delta-loss';
         const recentMatchIdx = realStore.trades.findIndex(t =>
             Math.abs(t.ts - ts) <= 6000 &&
@@ -5421,7 +5421,7 @@
         if (!force && now - realStore.lastDomScanAt < 5000) return;
         realStore.lastDomScanAt = now;
 
-        // 1. Scan Quotex Analytics / Trades History DOM if mounted
+        /* 1. Scan Quotex Analytics / Trades History DOM if mounted */
         try {
             const dealContainers = document.querySelectorAll('[class*="deal" i], [class*="trade" i], [class*="history" i], [class*="order" i]');
             for (let i = 0; i < dealContainers.length && i < 80; i++) {
@@ -5430,7 +5430,7 @@
                 const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
                 if (!txt || txt.length > 160 || txt.length < 6) continue;
                 if (!txt.includes('$') || /your\s+position|leader\s*board|deposit|payout\s*\d+%|pending\s+trade/i.test(txt)) continue;
-                // Skip active countdown open deals ("00:00:15") unless there's already a settled result
+                /* Skip active countdown open deals ("00:00:15") unless there's already a settled result */
                 if (/\b\d{2}:\d{2}:\d{2}\b/.test(txt) && !/[+-]\s*\$/.test(txt)) continue;
 
                 const monies = extractMoneyValuesFromText(txt);
@@ -5460,7 +5460,7 @@
             }
         } catch (e) {}
 
-        // 2. Shallow React Fiber scan only when forced (popover open) or periodically when still empty
+        /* 2. Shallow React Fiber scan only when forced (popover open) or periodically when still empty */
         if (!force && (realStore.trades.length > 0 || now - lastFiberRootScanAt < 8000)) return;
         lastFiberRootScanAt = now;
         try {
@@ -5502,7 +5502,7 @@
         realStore.lastTrackedBalance = currentBalance;
         if (Math.abs(delta) < 0.01) return;
 
-        // Ignore if network tracker just recorded a trade within 1.8s
+        /* Ignore if network tracker just recorded a trade within 1.8s */
         if (now - realStore.lastNetworkTradeAt < 1800) return;
 
         if (delta < 0) {
@@ -6263,7 +6263,7 @@
                     parentEl.style.setProperty('white-space', 'nowrap', 'important');
                 }
             } else if (/^[+-]?\$$/.test(t)) {
-                // Split currency node: prefix '$' followed by separate numeric node
+                /* Split currency node: prefix '$' followed by separate numeric node */
                 let nextValNode = null;
                 for (let j = idx + 1; j < cardNodes.length; j++) {
                     const nt = (cardNodes[j].nodeValue || '').trim();
@@ -6284,7 +6284,7 @@
                     if (nextValNode.parentElement) {
                         nextValNode.parentElement.style.setProperty('color', targetColor, 'important');
                     }
-                    idx++; // consume paired numeric node
+                    idx++; /* consume paired numeric node */
                 }
             } else if (
                 !nameElFound &&
@@ -6319,7 +6319,7 @@
         updateTopCardFlag(card, nameElFound, countryCode);
         updateProfitLine(card, currentBalance, nameElFound, profitElFound);
 
-        // Bind PC-only real trader stats popover when clicking on the Leaderboard top-card name
+        /* Bind PC-only real trader stats popover when clicking on the Leaderboard top-card name */
         if (nameElFound && nameElFound !== card) {
             const pcMode = isStrictPcDevice();
             if (pcMode) {
@@ -6361,7 +6361,7 @@
         fixLeaderboardPositionAndList(card, customName, formattedProfit, profitAmount, countryCode, currentBalance);
     }
 
-    // --- 10. TIER LOGIC, DEPOSIT HOOK & STRICT LIVE/DEMO ACCOUNT ISOLATION ---
+    /* --- 10. TIER LOGIC, DEPOSIT HOOK & STRICT LIVE/DEMO ACCOUNT ISOLATION --- */
     function getTierInfo(balance) {
         if (balance >= 10000) {
             return { iconId: 'icon-profile-level-vip', label: 'vip:', profitText: '+4% profit' };
@@ -6689,7 +6689,7 @@
         });
     }
 
-    // Hook header "+ Deposit" / "Deposit" button to open the Settings / Fake Tx Popup without navigating away
+    /* Hook header "+ Deposit" / "Deposit" button to open the Settings / Fake Tx Popup without navigating away */
     if (!window.__qxDepositPopupHookInstalled) {
         window.__qxDepositPopupHookInstalled = true;
         window.addEventListener('click', (ev) => {
@@ -7073,7 +7073,7 @@
         });
     }
 
-    // --- 11. FAKE PAYMENTS / TRANSACTIONS HISTORY INJECTOR (DESKTOP + MOBILE) ---
+    /* --- 11. FAKE PAYMENTS / TRANSACTIONS HISTORY INJECTOR (DESKTOP + MOBILE) --- */
     let cachedTxHeaderRow = null;
     let lastTxScanAt = 0;
 
@@ -7330,7 +7330,7 @@
 
         const skipSel = '.qx-fake-tx-container, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, header, nav, aside, .grOBD, .p0Ijl';
 
-        // 1. Check real HTML <table> with thead / header row (on ALL devices & viewports)
+        /* 1. Check real HTML <table> with thead / header row (on ALL devices & viewports) */
         const tables = document.querySelectorAll('table');
         for (let tIdx = 0; tIdx < tables.length; tIdx++) {
             const tbl = tables[tIdx];
@@ -7381,7 +7381,7 @@
             return;
         }
 
-        // 2. Div / Flex / Grid header-row layout (works across mobile/PC/drawers)
+        /* 2. Div / Flex / Grid header-row layout (works across mobile/PC/drawers) */
         let headerRow = hasCachedHeader ? cachedTxHeaderRow : null;
         if (!headerRow) {
             const nodeSelector = isPayPath
@@ -7423,7 +7423,7 @@
             return;
         }
 
-        // 3. Empty-state fallback on transactions / balance / withdrawal pages
+        /* 3. Empty-state fallback on transactions / balance / withdrawal pages */
         const emptySelector = isPayPath
             ? 'div, p, span, h3, h4'
             : '[class*="transaction" i] div, [class*="transaction" i] p, [class*="history" i] div, [class*="history" i] p, [class*="empty" i]';
@@ -7446,7 +7446,7 @@
             }
         }
 
-        // 4. Headerless Mobile Card List (High-DPI modern Quotex stacked card rows)
+        /* 4. Headerless Mobile Card List (High-DPI modern Quotex stacked card rows) */
         if (isPayPath) {
             const cardHosts = document.querySelectorAll('[class*="transaction" i], [class*="payment" i], [class*="operation" i], [class*="withdrawal" i], [class*="history" i], [role="tabpanel"]');
             let tightCardMatch = null;
@@ -7473,7 +7473,7 @@
             }
         }
 
-        // 5. Confirmed route main-content fallback for strict transaction/withdrawal/payment history routes
+        /* 5. Confirmed route main-content fallback for strict transaction/withdrawal/payment history routes */
         if (isStrictTxRoute) {
             const alreadyMounted = document.querySelector('.qx-fake-tx-container');
             if (alreadyMounted) return;
@@ -7491,7 +7491,7 @@
         }
     }
 
-    // --- 12. AGGRESSIVE LIVE GUARD & ZERO-FLICKER OBSERVER ---
+    /* --- 12. AGGRESSIVE LIVE GUARD & ZERO-FLICKER OBSERVER --- */
     let lastFullBodyTextSweepAt = 0;
 
     function isCssBgSvgDemo(bgVal) {
@@ -7507,7 +7507,7 @@
             } else {
                 const startIdx = bgVal.indexOf('data:image/svg+xml');
                 const tail = startIdx >= 0 ? bgVal.slice(startIdx) : bgVal;
-                dec = decodeURIComponent(tail.replace(/%(?![0-9a-fA-F]{2})/g, '%25'));
+                dec = decodeURIComponent(tail.replace(/%(?![0-9a-fA-F]{2})/g, '%' + '25'));
             }
         } catch (e) {}
         return /\bdemo\b/i.test(dec) || /<text[^>]*>\s*d\s*e\s*m\s*o\s*<\/text>/i.test(dec);
@@ -7925,7 +7925,7 @@
         } catch (e) {}
     };
 
-    // --- 13. CLIENT POPUP & STORAGE EVENT SYNC + WATCHERS ---
+    /* --- 13. CLIENT POPUP & STORAGE EVENT SYNC + WATCHERS --- */
     window.addEventListener('qx:settings-updated', (ev) => {
         const d = ev && ev.detail && typeof ev.detail === 'object' ? ev.detail : null;
         if (d) {
