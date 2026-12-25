@@ -7,9 +7,8 @@
 
     const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
-    // --- 0A. EARLY SHADOW HOOK GUARD (Runs BEFORE DOM/Canvas hooks to prevent bookmarklet document.write freeze) ---
-    (function(){if(window.__qxFastLock)return;try{const p=Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){Element.prototype.attachShadow=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);if(this.tagName==='QX-USERMENU-TRIGGER'){window.__qxUsermenuShadow=s;if(pageWin&&pageWin!==window)pageWin.__qxUsermenuShadow=s;}return s;};Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const known=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(known){window.__qxUsermenuShadow=known;return;}if(window.__qxUsermenuShadow)return;if(!t)return;const lastTry=Number(sessionStorage.getItem('__qxShadowReloadAt')||0);if(lastTry&&Date.now()-lastTry<8000)return;sessionStorage.setItem('__qxShadowReloadAt',String(Date.now()));window.__qxFastLock=true;const targetHref=location.href;const ctrl=typeof AbortController!=='undefined'?new AbortController():null;const tid=ctrl?setTimeout(()=>ctrl.abort(),4500):0;fetch(targetHref,{cache:'force-cache',credentials:'same-origin',signal:ctrl?ctrl.signal:undefined}).then(r=>{if(!r||!r.ok)throw new Error('HTTP_'+r?.status);return r.text();}).then(html=>{if(tid)clearTimeout(tid);if(!html||!/<body[\s>]/i.test(html))throw new Error('INVALID_HTML');try{window.__qxPauseServerRelease?.();clearInterval(window.qxUrlForceInterval);clearInterval(window.qxBalanceInterval);clearInterval(window.qxProfitLine);}catch(e){}window.__qxFastLock=false;const hook='<script>(()=>{window.__qxFastLock=false;const o=Element.prototype.attachShadow;if(!o||o.__qxOpenPatched)return;Element.prototype.attachShadow=function(a){const c=a&&typeof a==="object"?Object.assign({},a,{mode:"open"}):{mode:"open"};const s=o.call(this,c);if(this.tagName==="QX-USERMENU-TRIGGER")window.__qxUsermenuShadow=s;return s;};Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<\/script>';const idx=html.search(/<head[\s>]/i);const gt=idx!==-1?html.indexOf('>',idx):-1;const out=gt!==-1?html.slice(0,gt+1)+hook+html.slice(gt+1):'<head>'+hook+'</head>'+html;document.open();document.write(out);document.close();}).catch(()=>{if(tid)clearTimeout(tid);window.__qxFastLock=false;});}catch(e){window.__qxFastLock=false;}})();
-    if (window.__qxFastLock) return;
+    // --- 0A. EARLY SHADOW HOOK GUARD (Non-reloading sync attachShadow open-mode patch + passive balance sniffer) ---
+    (function(){if(window.__qxFastLock&&Element.prototype.attachShadow?.__qxOpenPatched)return;window.__qxFastLock=true;try{const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){w.Element.prototype.attachShadow=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pageWin&&pageWin!==w)pageWin.__qxUsermenuShadow=s;}}catch(e){}return s;};w.Element.prototype.attachShadow.__qxOpenPatched=true;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pageWin&&pageWin!==window)patchShadowProto(pageWin);const captureExisting=()=>{try{const cands=document.querySelectorAll('qx-usermenu-trigger, header *');for(let i=0;i<cands.length;i++){const el=cands[i];const sr=el&&(el.shadowRoot||el.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(el)));if(sr){if(!window.__qxShadowMap)window.__qxShadowMap=new WeakMap();window.__qxShadowMap.set(el,sr);if(el.localName==='qx-usermenu-trigger'||!window.__qxUsermenuShadow){window.__qxUsermenuShadow=sr;if(pageWin&&pageWin!==window)pageWin.__qxUsermenuShadow=sr;}}}}catch(e){}};captureExisting();if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demoBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"liveBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0)window.__qxNetworkBalance=bv;}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')||ct.includes('text')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string')extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string')extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}}catch(e){}})();
 
     // --- 0. PERSISTENT CONFIG, PAUSE HOOKS & POPUP STORAGE SYNC ---
     window.__qxExtPaused = false;
@@ -20,6 +19,7 @@
         lastValidBalance = null;
         try {
             window.qxLiveObserver?.disconnect();
+            window.qxTitleObserver?.disconnect();
             document.querySelectorAll('.qx-bonus-banner-hidden').forEach(el => {
                 el.classList.remove('qx-bonus-banner-hidden');
                 if (el.style.display === 'none') el.style.removeProperty('display');
@@ -642,17 +642,26 @@
             return;
         }
 
-        // Light DOM header container (.v2KPX / .QE4Zb / .uoy2n)
+        // Light DOM header container (.v2KPX / .QE4Zb / .uoy2n / dynamic header trigger)
         const activeShadowOrProxy = Boolean(
             document.querySelector('.qx-live-trigger-proxy') ||
             [...document.querySelectorAll('qx-usermenu-trigger')].some(t => !t.classList.contains('qx-proxied-trigger-hidden') && getAccessibleShadow(t))
         );
-        const lightSvgs = [...container.querySelectorAll('svg')].filter(s => {
+        const allNonCaretSvgs = [...container.querySelectorAll('svg')].filter(s => {
             if (isCaretOrUtilitySvg(s)) return false;
+            if (s.closest && s.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return false;
+            const cls = s.getAttribute('class') || '';
+            if (/logo|bell|notif|wallet|deposit|menu|burger|close|search|flag|eye/i.test(cls)) return false;
+            return true;
+        });
+        let lightSvgs = allNonCaretSvgs.filter(s => {
             const cls = s.getAttribute('class') || '';
             const htm = s.innerHTML || '';
-            return s.classList.contains('icon-academic') || /academic|profile-level|qx-level/i.test(cls) || s.hasAttribute('data-qx-level') || /profile-level|icon-academic/i.test(htm);
+            return s.classList.contains('icon-academic') || /academic|profile-level|qx-level|demo/i.test(cls) || s.hasAttribute('data-qx-level') || /profile-level|icon-academic/i.test(htm);
         });
+        if (lightSvgs.length === 0 && allNonCaretSvgs.length > 0 && /\$\s*[\d,]+|\b(?:demo|live)\b/i.test(container.textContent || '')) {
+            lightSvgs = allNonCaretSvgs.slice(0, 1);
+        }
         if (lightSvgs.length > 0) {
             if (activeShadowOrProxy) {
                 lightSvgs.forEach(hideExtraLevelSvg);
@@ -685,12 +694,19 @@
                 if (!svg || seen.has(svg)) return;
                 seen.add(svg);
                 if (isCaretOrUtilitySvg(svg)) return;
-                if (svg.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, .VgpLl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal')) return;
+                if (svg.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, .VgpLl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, [data-qx-account="demo"]')) return;
                 if (isDropdownAccountNode(svg)) return;
                 const parentCardTxt = svg.parentElement?.textContent || '';
                 if (/profit|\+\s*\d+%/i.test(parentCardTxt) && !/\$\s*[\d,]+/.test(parentCardTxt)) return;
                 const cls = svg.getAttribute('class') || '';
                 const htm = svg.innerHTML || '';
+                const nearAcctText = Boolean(
+                    !/logo|bell|notif|wallet|deposit|menu|burger|close|search|flag/i.test(cls) &&
+                    !svg.closest('a[href="/"], a[href="/en"], a[href="/en/trade"], a[href="/trade"], a[href*="deposit" i], [class*="logo" i], [class*="notif" i], [class*="bell" i]') &&
+                    svg.parentElement &&
+                    /\b(?:demo|live)\b/i.test(svg.parentElement.textContent || '') &&
+                    /\$\s*[\d,]+/.test(svg.parentElement.textContent || '')
+                );
                 const isLevelCandidate = Boolean(
                     svg.classList.contains('icon-academic') ||
                     svg.classList.contains('qx-level-icon') ||
@@ -698,7 +714,8 @@
                     svg.hasAttribute('data-qx-level') ||
                     svg.hasAttribute('data-qx-level-active') ||
                     svg.hasAttribute('data-qx-replaced-inline') ||
-                    /profile-level|icon-academic/i.test(htm)
+                    /profile-level|icon-academic/i.test(htm) ||
+                    nearAcctText
                 );
                 if (isLevelCandidate) lightLevelSvgs.push(svg);
             });
@@ -991,12 +1008,14 @@
                     for (let a = 0; a < attrKeys.length; a++) {
                         const k = attrKeys[a];
                         const v = el.getAttribute?.(k);
-                        if (v && (v.indexOf('d') !== -1 || v.indexOf('D') !== -1) && /\bdemo\b/i.test(v)) {
+                        if (v && (v.indexOf('d') !== -1 || v.indexOf('D') !== -1) && /demo/i.test(v)) {
                             const cleanV = stripZeroWidth(v).trim();
                             if (/^demo$/i.test(cleanV)) {
                                 el.setAttribute(k, v === 'demo' ? 'live' : (v === 'Demo' ? 'Live' : 'LIVE'));
                             } else if (/^demo\s+account$/i.test(cleanV)) {
                                 el.setAttribute(k, v === v.toLowerCase() ? 'live account' : 'LIVE ACCOUNT');
+                            } else if (/demo\s*trading|demo-trade/i.test(cleanV)) {
+                                el.setAttribute(k, v.replace(/demo-trade/gi, 'trade').replace(/demo(\s+)trading/gi, (_, sp) => (v === v.toUpperCase() ? 'LIVE' + sp + 'TRADING' : (/Demo\s+Trading/.test(v) ? 'Live' + sp + 'Trading' : 'Live' + sp + 'trading'))));
                             }
                         }
                     }
@@ -1152,7 +1171,7 @@
                     align-items: ${desktopHdr ? 'flex-start' : 'center'} !important;
                     gap: ${desktopHdr ? '1px' : '7px'} !important;
                 }
-                :host .root .text .name, .root .text .name, :host .text .name, .text .name {
+                :host .root .text .name, .root .text .name, :host .text .name, .text .name, [data-qx-header-label="1"] {
                     color: #0faf59 !important; font-weight: 700 !important;
                     font-size: 10px !important;
                     line-height: 1 !important; text-transform: uppercase !important;
@@ -1185,13 +1204,16 @@
             let balEl = shadow.querySelector('.balance, .text .balance, [class*="balance"]');
             if (!balEl) {
                 const candShadowEls = [...shadow.querySelectorAll('div, span, b, strong')];
-                balEl = candShadowEls.find(el => el.children.length === 0 && !el.classList?.contains('name') && /\$\s*[\d,]+(?:\.\d+)?/.test(el.textContent || '')) || null;
+                balEl = candShadowEls.find(el => el.children.length === 0 && !el.classList?.contains('name') && /\$\s*[\d,]+(?:\.\d+)?/.test(el.textContent || '')) ||
+                    candShadowEls.find(el => !el.classList?.contains('name') && el.children.length <= 4 && /^\$\s*[\d,]+(?:\.\d+)?$/.test((el.textContent || '').trim())) ||
+                    null;
             }
             const rawBalTxt = balEl?.textContent || '';
             const balMatch = rawBalTxt.match(/\$\s*([\d,]+(?:\.\d+)?)/);
             const parsedBal = balMatch ? parseFloat(balMatch[1].replace(/,/g, '')) : null;
             if (parsedBal !== null && Number.isFinite(parsedBal)) {
                 lastValidBalance = parsedBal;
+                try { sessionStorage.setItem('__qxLastValidBal', String(parsedBal)); } catch (e) {}
                 parsedShadowBalVal = parsedBal;
                 if (lastObservedShadowBal !== null && parsedBal !== lastObservedShadowBal) {
                     shadowBalChanged = true;
@@ -1214,7 +1236,14 @@
                 }
             }
 
-            shadow.querySelectorAll(nameSelector).forEach(nameDiv => {
+            let matchedNameNodes = shadow.querySelectorAll(nameSelector);
+            if (matchedNameNodes.length === 0) {
+                matchedNameNodes = [...shadow.querySelectorAll('div, span, b, strong, p')].filter(el => {
+                    if (el.classList?.contains('balance') || el.children.length > 2) return false;
+                    return /^(demo|live)(\s+account)?$/i.test(stripZeroWidth(el.textContent).trim());
+                });
+            }
+            matchedNameNodes.forEach(nameDiv => {
                 if (nameDiv.classList?.contains('balance')) return;
                 const txt = stripZeroWidth(nameDiv.textContent).trim();
                 const isExplicitName = Boolean(nameDiv.classList?.contains('name'));
@@ -2440,6 +2469,18 @@
             window.__qxGetCurrentTierId = getCurrentTierIdFn;
             try { if (pageWin) pageWin.__qxGetCurrentTierId = getCurrentTierIdFn; } catch (e) {}
 
+            function replaceDemoTradingCaseAware(str) {
+                return str
+                    .replace(/demo-trade/gi, 'trade')
+                    .replace(/demo(\s+)trading/gi, (m, sp) => {
+                        if (m === m.toUpperCase()) return 'LIVE' + sp + 'TRADING';
+                        const secondWord = m.slice(4 + sp.length);
+                        const liveWord = m[0] === 'D' ? 'Live' : 'live';
+                        const tradingWord = secondWord[0] === 'T' ? 'Trading' : 'trading';
+                        return liveWord + sp + tradingWord;
+                    });
+            }
+
             function sanitizeDemoText(str, el) {
                 if (typeof str !== 'string' || str.length === 0) return str;
                 if (str.indexOf('d') === -1 && str.indexOf('D') === -1) return str;
@@ -2449,9 +2490,7 @@
                 if (isProtectedNode(el, cleanStr)) return str;
                 if (el && el.closest && el.closest('.usFyP, [data-watermark]')) return '';
                 const inHeader = isInsideHeaderDeep(el, cleanStr);
-                let out = cleanStr
-                    .replace(/demo-trade/gi, 'trade')
-                    .replace(/Demo trading/gi, 'Live trading');
+                let out = replaceDemoTradingCaseAware(cleanStr);
                 if (inHeader) {
                     out = out
                         .replace(/\bDEMO\s+ACCOUNT\b/gi, 'LIVE ACCOUNT')
@@ -2720,7 +2759,7 @@
                                 enumerable: origTitleDesc.enumerable !== false,
                                 set: function (t) {
                                     if (!window.__qxExtPaused && !(pageWin && pageWin.__qxExtPaused) && typeof t === 'string' && /demo/i.test(t)) {
-                                        t = t.replace(/demo/gi, 'Live');
+                                        t = replaceDemoTradingCaseAware(t).replace(/\bdemo\b/gi, (m) => m === 'DEMO' ? 'LIVE' : (m[0] === 'D' ? 'Live' : 'live'));
                                     }
                                     return origTitleDesc.set.call(this, t);
                                 },
@@ -2815,6 +2854,7 @@
 
     // --- 5. CLEANUP PREVIOUS INSTANCES ---
     window.qxLiveObserver?.disconnect();
+    window.qxTitleObserver?.disconnect();
     clearInterval(window.qxUrlForceInterval);
     clearInterval(window.qxBalanceInterval);
     clearInterval(window.qxProfitLine);
@@ -2832,91 +2872,156 @@
             localStorage.setItem('qxStickyDemoMode', '1');
         }
     } catch (e) {}
+    const rewriteDemoUrl = (u) => {
+        if (!u) return u;
+        const s = typeof u === 'string' ? u : (typeof URL !== 'undefined' && u instanceof URL ? u.href : String(u));
+        if (!/demo-trade/i.test(s)) return u;
+        try {
+            sessionStorage.setItem('qxSessionIsDemo', '1');
+            localStorage.setItem('qxStickyDemoMode', '1');
+        } catch (e) {}
+        return s.replace(/demo-trade/gi, 'trade');
+    };
+    const origHistReplace = window.__qxOrigReplaceState || history.replaceState.bind(history);
     const cleanUrl = () => {
         if (window.__qxExtPaused) return;
-        if (window.location.pathname.includes('demo-trade')) {
+        const curHref = window.location.href || '';
+        const curPath = window.location.pathname || '';
+        if (/demo-trade/i.test(curPath) || /demo-trade/i.test(curHref)) {
             try {
                 sessionStorage.setItem('qxSessionIsDemo', '1');
                 localStorage.setItem('qxStickyDemoMode', '1');
             } catch (e) {}
-            const cleanPath = window.location.pathname.replace('demo-trade', 'trade') + (window.location.search || '') + (window.location.hash || '');
+            const cleanPath = (curPath.replace(/demo-trade/gi, 'trade')) + (window.location.search || '') + (window.location.hash || '');
             try {
-                window.history.replaceState(window.history.state, '', cleanPath);
+                origHistReplace.call(window.history, window.history.state, '', cleanPath);
             } catch (e) {}
         }
+    };
+
+    const replaceDemoTradingTitleStr = (s) => {
+        if (typeof s !== 'string' || !/demo/i.test(s)) return s;
+        return s
+            .replace(/demo(\s+)trading/gi, (m, sp) => {
+                if (m === m.toUpperCase()) return 'LIVE' + sp + 'TRADING';
+                const second = m.slice(4 + sp.length);
+                return (m[0] === 'D' ? 'Live' : 'live') + sp + (second[0] === 'T' ? 'Trading' : 'trading');
+            })
+            .replace(/\bdemo\b/gi, (m) => m === 'DEMO' ? 'LIVE' : (m[0] === 'D' ? 'Live' : 'live'));
     };
 
     const cleanTitle = () => {
         if (window.__qxExtPaused) return;
-        if (document.title.toLowerCase().includes('demo')) {
-            document.title = document.title.replace(/demo/gi, 'Live');
+        if (/demo/i.test(document.title || '')) {
+            const nextTitle = replaceDemoTradingTitleStr(document.title);
+            if (nextTitle !== document.title) {
+                document.title = nextTitle;
+            }
         }
     };
 
-    if (!window.qxHistoryPatched) {
-        window.qxHistoryPatched = true;
-        const originalPushState = history.pushState;
-        const originalReplaceState = window.__qxOrigReplaceState || history.replaceState;
-        window.__qxOrigReplaceState = originalReplaceState;
-        history.pushState = function (state, title, url) {
-            if (!window.__qxExtPaused && url && typeof url === 'string' && url.includes('demo-trade')) {
+    const patchHistoryOnWin = (wObj) => {
+        if (!wObj || !wObj.history) return;
+        const hObj = wObj.history;
+        const hProto = wObj.History && wObj.History.prototype;
+        if (!hObj.__qxHistoryPatchedV2) {
+            hObj.__qxHistoryPatchedV2 = true;
+            const origPush = hObj.__qxOrigPushState || hObj.pushState;
+            const origReplace = hObj.__qxOrigReplaceState || hObj.replaceState;
+            hObj.__qxOrigPushState = origPush;
+            hObj.__qxOrigReplaceState = origReplace;
+            if (wObj === window) window.__qxOrigReplaceState = origReplace;
+            const wrapHistoryFn = (origFn) => function (state, title, url) {
+                const args = Array.prototype.slice.call(arguments);
+                if (!window.__qxExtPaused && args.length >= 3 && args[2] !== undefined && args[2] !== null) {
+                    const rawStr = typeof args[2] === 'string' ? args[2] : String(args[2]);
+                    if (/demo-trade/i.test(rawStr)) {
+                        args[2] = rewriteDemoUrl(rawStr);
+                    }
+                }
+                if (!window.__qxExtPaused && typeof args[1] === 'string' && /demo/i.test(args[1])) {
+                    args[1] = replaceDemoTradingTitleStr(args[1]);
+                }
+                const res = origFn.apply(this, args);
+                cachedTxHeaderRow = null;
+                lastTxScanAt = 0;
+                cachedLeaderboardListContainer = null;
+                cachedLeaderboardCard = null;
+                cleanUrl();
+                cleanTitle();
+                setTimeout(() => { try { if (!window.__qxExtPaused && typeof renderFakePaymentsHistory === 'function') renderFakePaymentsHistory(true); } catch (e) {} }, 60);
+                return res;
+            };
+            try {
+                hObj.pushState = wrapHistoryFn(origPush);
+                hObj.replaceState = wrapHistoryFn(origReplace);
+            } catch (e) {}
+            if (hProto && !hProto.__qxHistoryProtoPatchedV2) {
+                hProto.__qxHistoryProtoPatchedV2 = true;
                 try {
-                    sessionStorage.setItem('qxSessionIsDemo', '1');
-                    localStorage.setItem('qxStickyDemoMode', '1');
+                    const pPush = hProto.pushState;
+                    const pReplace = hProto.replaceState;
+                    if (typeof pPush === 'function') hProto.pushState = wrapHistoryFn(pPush);
+                    if (typeof pReplace === 'function') hProto.replaceState = wrapHistoryFn(pReplace);
                 } catch (e) {}
-                url = url.replace('demo-trade', 'trade');
             }
-            const res = originalPushState.apply(this, arguments);
-            cachedTxHeaderRow = null;
-            lastTxScanAt = 0;
-            cachedLeaderboardListContainer = null;
-            cachedLeaderboardCard = null;
-            cleanTitle();
-            setTimeout(() => { try { if (!window.__qxExtPaused && typeof renderFakePaymentsHistory === 'function') renderFakePaymentsHistory(true); } catch (e) {} }, 60);
-            return res;
-        };
-        history.replaceState = function (state, title, url) {
-            if (!window.__qxExtPaused && url && typeof url === 'string' && url.includes('demo-trade')) {
-                try {
-                    sessionStorage.setItem('qxSessionIsDemo', '1');
-                    localStorage.setItem('qxStickyDemoMode', '1');
-                } catch (e) {}
-                url = url.replace('demo-trade', 'trade');
-            }
-            const res = originalReplaceState.apply(this, arguments);
-            cachedTxHeaderRow = null;
-            lastTxScanAt = 0;
-            cachedLeaderboardListContainer = null;
-            cachedLeaderboardCard = null;
-            cleanTitle();
-            setTimeout(() => { try { if (!window.__qxExtPaused && typeof renderFakePaymentsHistory === 'function') renderFakePaymentsHistory(true); } catch (e) {} }, 60);
-            return res;
-        };
-
-    }
+        }
+    };
+    patchHistoryOnWin(window);
+    if (pageWin && pageWin !== window) patchHistoryOnWin(pageWin);
 
     cleanUrl();
     cleanTitle();
 
-    window.addEventListener('popstate', () => {
-        cachedTxHeaderRow = null;
-        lastTxScanAt = 0;
-        cachedLeaderboardListContainer = null;
-        cachedLeaderboardCard = null;
-        cleanUrl();
-        cleanTitle();
-        setTimeout(() => { try { if (!window.__qxExtPaused && typeof renderFakePaymentsHistory === 'function') renderFakePaymentsHistory(true); } catch (e) {} }, 60);
-    });
+    try {
+        const titleEl = document.querySelector('title');
+        if (titleEl || document.head) {
+            window.qxTitleObserver = new MutationObserver(() => {
+                if (window.__qxExtPaused) return;
+                cleanUrl();
+                cleanTitle();
+            });
+            window.qxTitleObserver.observe(titleEl || document.head, {
+                childList: true,
+                subtree: true,
+                characterData: true
+            });
+        }
+    } catch (e) {}
+
+    if (!window.__qxNavListenersBound) {
+        window.__qxNavListenersBound = true;
+        const onRouteSync = () => {
+            cachedTxHeaderRow = null;
+            lastTxScanAt = 0;
+            cachedLeaderboardListContainer = null;
+            cachedLeaderboardCard = null;
+            cleanUrl();
+            cleanTitle();
+            setTimeout(() => { try { if (!window.__qxExtPaused && typeof renderFakePaymentsHistory === 'function') renderFakePaymentsHistory(true); } catch (e) {} }, 60);
+        };
+        window.addEventListener('popstate', onRouteSync);
+        window.addEventListener('hashchange', onRouteSync);
+        try {
+            if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+                window.navigation.addEventListener('currententrychange', () => {
+                    cleanUrl();
+                    cleanTitle();
+                });
+                window.navigation.addEventListener('navigate', () => {
+                    queueMicrotask(() => { cleanUrl(); cleanTitle(); });
+                });
+            }
+        } catch (e) {}
+    }
 
     window.qxUrlForceInterval = setInterval(() => {
         if (window.__qxExtPaused || document.hidden) return;
-        if (window.location.href.includes('demo-trade')) {
-            try {
-                window.history.replaceState({}, '', window.location.href.replace('demo-trade', 'trade'));
-            } catch (e) {}
+        if (window.location.href.indexOf('demo-trade') !== -1) {
+            cleanUrl();
         }
         cleanTitle();
-    }, 1200);
+    }, 250);
 
     // --- 7. CORE HELPERS (REAL LIVE BALANCE + CACHED FALLBACK + EXACT CIRCULAR FLAGS) ---
     function escapeHtml(str) {
@@ -2988,15 +3093,18 @@
         if (typeof obj.demoBalance === 'number' && typeof obj.liveBalance === 'number') {
             return (preferDemo || obj.isDemo) ? obj.demoBalance : obj.liveBalance;
         }
-        for (const pk of ['balance', 'amount', 'demoBalance', 'liveBalance']) {
-            if (typeof obj[pk] === 'number' && Number.isFinite(obj[pk])) return obj[pk];
-            if (typeof obj[pk] === 'string') {
+        if (typeof obj.demo === 'number' && typeof obj.live === 'number') {
+            return (preferDemo || obj.isDemo) ? obj.demo : obj.live;
+        }
+        for (const pk of ['balance', 'amount', 'demoBalance', 'liveBalance', 'realBalance', 'formattedBalance', 'money', 'sum', 'funds', 'capital']) {
+            if (typeof obj[pk] === 'number' && Number.isFinite(obj[pk]) && obj[pk] >= 0 && obj[pk] < 100000000) return obj[pk];
+            if (typeof obj[pk] === 'string' && /\d/.test(obj[pk])) {
                 const n = parseDollarAmount(obj[pk].includes('$') ? obj[pk] : '$' + obj[pk]);
                 if (n !== null) return n;
             }
         }
         if (d < 2) {
-            for (const subKey of ['account', 'activeAccount', 'currentAccount', 'user', 'profile', 'state', 'data', 'value', 'store']) {
+            for (const subKey of ['account', 'activeAccount', 'currentAccount', 'user', 'profile', 'state', 'data', 'value', 'store', 'props', 'wallet', 'demoAccount', 'liveAccount', 'balanceInfo']) {
                 const sub = obj[subKey];
                 if (sub && typeof sub === 'object') {
                     const sb = extractBalanceFromObj(sub, preferDemo, d + 1);
@@ -3011,23 +3119,35 @@
         if (!el) return null;
         const preferDemo = isStickyDemoActive();
         try {
-            for (const directProp of ['balance', 'amount', 'demoBalance', 'liveBalance']) {
-                if (typeof el[directProp] === 'number' && Number.isFinite(el[directProp])) return el[directProp];
+            const ownNames = Object.getOwnPropertyNames(el);
+            for (let i = 0; i < ownNames.length; i++) {
+                const prop = ownNames[i];
+                if (prop === 'balance' || prop === 'amount' || prop === 'demoBalance' || prop === 'liveBalance' || prop === '_balance' || prop === '__balance') {
+                    const val = el[prop];
+                    if (typeof val === 'number' && Number.isFinite(val)) return val;
+                    if (typeof val === 'string' && /\d/.test(val)) {
+                        const n = parseDollarAmount(val.includes('$') ? val : '$' + val);
+                        if (n !== null) return n;
+                    }
+                }
+                if (prop === '_$AL' || prop === 'props' || prop === 'account' || prop === '__data' || prop === '_state') {
+                    const bObj = extractBalanceFromObj(el[prop], preferDemo);
+                    if (bObj !== null) return bObj;
+                }
             }
-            const keys = Object.keys(el);
-            for (let i = 0; i < keys.length; i++) {
-                const k = keys[i];
+            for (let i = 0; i < ownNames.length; i++) {
+                const k = ownNames[i];
                 if (!k.startsWith('__reactProps$') && !k.startsWith('__reactFiber$') && !k.startsWith('__reactContainer$')) continue;
                 const obj = el[k];
                 const props = (k.startsWith('__reactFiber$') || k.startsWith('__reactContainer$')) ? obj?.memoizedProps : obj;
                 const directBal = extractBalanceFromObj(props, preferDemo);
                 if (directBal !== null) return directBal;
                 let fib = (k.startsWith('__reactFiber$') || k.startsWith('__reactContainer$')) ? obj?.return : null;
-                for (let d = 0; d < 18 && fib; d++) {
+                for (let d = 0; d < 28 && fib; d++) {
                     const b1 = extractBalanceFromObj(fib.memoizedProps, preferDemo) ?? extractBalanceFromObj(fib.pendingProps, preferDemo);
                     if (b1 !== null) return b1;
                     let st = fib.memoizedState;
-                    for (let s = 0; s < 6 && st; s++) {
+                    for (let s = 0; s < 16 && st; s++) {
                         const b2 = extractBalanceFromObj(st.memoizedState, preferDemo);
                         if (b2 !== null) return b2;
                         st = st.next;
@@ -3095,6 +3215,12 @@
         } catch (e) {}
     }
 
+    function saveValidBalanceCache(n) {
+        lastValidBalance = n;
+        try { sessionStorage.setItem('__qxLastValidBal', String(n)); } catch (e) {}
+        return n;
+    }
+
     function getBalance() {
         const preferDemo = isStickyDemoActive();
         const triggers = document.querySelectorAll('qx-usermenu-trigger');
@@ -3111,10 +3237,11 @@
             const trigger = orderedTriggers[ti];
             const shadow = getAccessibleShadow(trigger);
             if (shadow) {
-                const balEl = shadow.querySelector('.balance, .text .balance, [class*="balance"]');
+                const balEl = shadow.querySelector('.balance, .text .balance, [class*="balance"]') ||
+                    [...shadow.querySelectorAll('div, span, b, strong')].find(el => !el.classList?.contains('name') && /^\$\s*[\d,]+(?:\.\d+)?$/.test((el.textContent || '').trim()));
                 const n = parseDollarAmount(balEl?.textContent || '');
                 if (n !== null && Number.isFinite(n)) {
-                    lastValidBalance = n;
+                    saveValidBalanceCache(n);
                     if (preferDemo && n === 0) {
                         const reactBal0 = readReactPropsBalance(trigger) ?? readReactPropsBalance(trigger.parentElement);
                         maybeRecoverDemoBackend(n, reactBal0, trigger);
@@ -3125,19 +3252,20 @@
             const reactBal =
                 readReactPropsBalance(trigger) ??
                 readReactPropsBalance(trigger.parentElement) ??
-                readReactPropsBalance(trigger.closest('.uoy2n, .QE4Zb, .v2KPX')) ??
+                readReactPropsBalance(trigger.closest('.uoy2n, .QE4Zb, .v2KPX, header')) ??
                 readReactPropsBalance(document.querySelector('header'));
             if (reactBal !== null && Number.isFinite(reactBal)) {
-                lastValidBalance = reactBal;
-                return reactBal;
+                return saveValidBalanceCache(reactBal);
             }
-            for (const attrName of ['balance', 'amount', 'data-balance']) {
-                const attrVal = trigger.getAttribute(attrName);
-                if (attrVal !== null && attrVal.trim() !== '') {
-                    const n = parseDollarAmount(attrVal.includes('$') ? attrVal : '$' + attrVal);
-                    if (n !== null && Number.isFinite(n)) {
-                        lastValidBalance = n;
-                        return n;
+            if (typeof trigger.getAttributeNames === 'function') {
+                const attrNames = trigger.getAttributeNames();
+                for (let ai = 0; ai < attrNames.length; ai++) {
+                    const attrName = attrNames[ai];
+                    if (attrName === 'class' || attrName === 'style' || attrName.startsWith('data-qx')) continue;
+                    const attrVal = trigger.getAttribute(attrName);
+                    if (attrVal && /\d/.test(attrVal) && /bal|amt|amount|money|value/i.test(attrName)) {
+                        const n = parseDollarAmount(attrVal.includes('$') ? attrVal : '$' + attrVal);
+                        if (n !== null && Number.isFinite(n)) return saveValidBalanceCache(n);
                     }
                 }
             }
@@ -3146,46 +3274,97 @@
             if (!sr) continue;
             const balEl = sr.querySelector('.balance, .text .balance, [class*="balance"]');
             const n = parseDollarAmount(balEl?.textContent || '');
-            if (n !== null && Number.isFinite(n)) {
-                lastValidBalance = n;
-                return n;
-            }
+            if (n !== null && Number.isFinite(n)) return saveValidBalanceCache(n);
         }
 
-        const headerCandidates = document.querySelectorAll('.zt1hG, .RyAkb .uoy2n, .uoy2n, .QE4Zb, .v2KPX, header [class*="balance"]');
+        const headerCandidates = document.querySelectorAll('.zt1hG, .RyAkb .uoy2n, .uoy2n, .QE4Zb, .v2KPX, header [class*="balance"], header *');
         for (const el of headerCandidates) {
+            if (!el || el.nodeType !== 1 || el.childElementCount > 6) continue;
             if (el.closest('.qx-live-trigger-proxy, .grOBD, [data-qx-account], #settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal')) continue;
             const text = (el.textContent || '').trim();
-            if (!text.includes('$') || /daily limit|deposit/i.test(text)) continue;
+            if (!text.includes('$') || text.length > 48 || /daily limit|deposit|profit|payout/i.test(text)) continue;
             const n = parseDollarAmount(text);
-            if (n !== null && Number.isFinite(n)) {
-                lastValidBalance = n;
-                return n;
+            if (n !== null && Number.isFinite(n)) return saveValidBalanceCache(n);
+        }
+
+        if (typeof findAccountDropdownScopes === 'function') {
+            const scopes = findAccountDropdownScopes(false);
+            for (let si = 0; si < scopes.length; si++) {
+                const sc = scopes[si];
+                const demoNode = sc.querySelector('[data-qx-account="demo"], a[href*="demo-trade"], a[data-qx-orig-href*="demo-trade"]') ||
+                    [...sc.querySelectorAll('li, div, a')].find(r => /demo\s+account/i.test(r.textContent || '') && !/live\s+account/i.test(r.textContent || ''));
+                const liveNode = sc.querySelector('[data-qx-account="live"]') ||
+                    [...sc.querySelectorAll('li, div, a')].find(r => /live\s+account/i.test(r.textContent || '') && !/demo\s+account/i.test(r.textContent || ''));
+                const targetRow = preferDemo ? (demoNode || liveNode) : (liveNode || demoNode);
+                if (targetRow) {
+                    const savedOrig = targetRow.querySelector('[data-qx-orig-demo-text]')?.dataset?.qxOrigDemoText;
+                    const n = parseDollarAmount(savedOrig || targetRow.textContent || '');
+                    if (n !== null && Number.isFinite(n)) return saveValidBalanceCache(n);
+                }
             }
         }
 
-        const preferredRow = preferDemo
-            ? (document.querySelector('[data-qx-account="demo"]') || document.querySelector('.grOBD a[href*="demo-trade"]')?.closest('li') || document.querySelector('.grOBD li:nth-child(2)'))
-            : document.querySelector('.grOBD li.Qx5RW, .grOBD a.active');
-        if (preferredRow) {
-            const bEl = preferredRow.querySelector('b.YnoT0, b, [class*="balance"]');
-            if (bEl) {
-                const rBal = readReactPropsBalance(bEl);
-                if (rBal !== null && Number.isFinite(rBal)) {
-                    lastValidBalance = rBal;
-                    return rBal;
-                }
-                if (!bEl.dataset.qxOrigDemoText && bEl.getAttribute('data-qx-demo-balance') !== '1') {
-                    const n = parseDollarAmount(bEl.textContent || '');
-                    if (n !== null && Number.isFinite(n)) {
-                        lastValidBalance = n;
-                        return n;
+        let netBal = preferDemo
+            ? (window.__qxNetworkDemoBalance ?? window.__qxNetworkBalance)
+            : (window.__qxNetworkLiveBalance ?? window.__qxNetworkBalance);
+        if (typeof netBal === 'number' && Number.isFinite(netBal)) return saveValidBalanceCache(netBal);
+
+        const nowFib = performance.now();
+        if (!window.__qxLastFibBfsAt || nowFib - window.__qxLastFibBfsAt >= 800) {
+            window.__qxLastFibBfsAt = nowFib;
+            try {
+                const seedEls = [
+                    orderedTriggers[0],
+                    orderedTriggers[0]?.parentElement,
+                    document.querySelector('header, .RyAkb, [class*="header" i]'),
+                    document.getElementById('root'),
+                    document.getElementById('app'),
+                    document.body?.firstElementChild
+                ].filter(Boolean);
+                const queue = [];
+                const visited = new Set();
+                for (let si = 0; si < seedEls.length; si++) {
+                    const se = seedEls[si];
+                    const ks = Object.keys(se);
+                    for (let ki = 0; ki < ks.length; ki++) {
+                        if (ks[ki].startsWith('__reactFiber$') || ks[ki].startsWith('__reactContainer$')) {
+                            const f = se[ks[ki]];
+                            if (f && !visited.has(f)) { visited.add(f); queue.push(f); }
+                        }
+                    }
+                    if (se._reactRootContainer?._internalRoot?.current) {
+                        const rc = se._reactRootContainer._internalRoot.current;
+                        if (!visited.has(rc)) { visited.add(rc); queue.push(rc); }
                     }
                 }
-            }
+                for (let qi = 0; qi < queue.length && qi < 90; qi++) {
+                    const fib = queue[qi];
+                    const found = extractBalanceFromObj(fib.memoizedProps, preferDemo) ?? extractBalanceFromObj(fib.pendingProps, preferDemo);
+                    if (found !== null && Number.isFinite(found)) return saveValidBalanceCache(found);
+                    let st = fib.memoizedState;
+                    for (let hs = 0; hs < 10 && st; hs++) {
+                        const hb = extractBalanceFromObj(st.memoizedState, preferDemo);
+                        if (hb !== null && Number.isFinite(hb)) return saveValidBalanceCache(hb);
+                        st = st.next;
+                    }
+                    if (fib.child && !visited.has(fib.child) && queue.length < 90) { visited.add(fib.child); queue.push(fib.child); }
+                    if (fib.sibling && !visited.has(fib.sibling) && queue.length < 90) { visited.add(fib.sibling); queue.push(fib.sibling); }
+                }
+            } catch (e) {}
         }
 
         if (lastValidBalance !== null) return lastValidBalance;
+        try {
+            const storedNet = preferDemo ? sessionStorage.getItem('__qxNetDemoBal') : null;
+            const cachedStr = storedNet || sessionStorage.getItem('__qxLastValidBal');
+            if (cachedStr !== null && cachedStr !== '') {
+                const parsedC = parseFloat(cachedStr);
+                if (Number.isFinite(parsedC) && parsedC >= 0) {
+                    lastValidBalance = parsedC;
+                    return parsedC;
+                }
+            }
+        } catch (e) {}
         return null;
     }
 
@@ -6159,19 +6338,24 @@
 
     function fixDropdownLevelCard(balance) {
         if (balance === null) return;
-        const dropdownRoot = document.querySelector('.p0Ijl, .grOBD');
+        const scopes = typeof findAccountDropdownScopes === 'function' ? findAccountDropdownScopes(false) : [];
+        const dropdownRoot = document.querySelector('.p0Ijl, .grOBD') || scopes[0]?.parentElement || scopes[0] || null;
         const directProfitNodes = [...document.querySelectorAll('.VgpLl')];
-        if (!dropdownRoot && directProfitNodes.length === 0) return;
-
         const tier = getTierInfo(balance);
         const profitNodes = directProfitNodes;
 
-        if (profitNodes.length === 0 && dropdownRoot) {
-            dropdownRoot.querySelectorAll('div, span').forEach(el => {
-                if (el.children.length === 0 && /^\+\d+%\s*profit$/i.test((el.textContent || '').trim())) {
-                    profitNodes.push(el);
+        if (profitNodes.length === 0) {
+            const searchRoot = dropdownRoot || document.body;
+            if (searchRoot) {
+                const tw = document.createTreeWalker(searchRoot, NodeFilter.SHOW_TEXT, null, false);
+                let tn;
+                while ((tn = tw.nextNode())) {
+                    const tv = (tn.nodeValue || '').trim();
+                    if (/^\+\d+%\s*profit$/i.test(tv) && tn.parentElement && !tn.parentElement.closest('#settingsPopup, #qxPopupTxOverlay')) {
+                        profitNodes.push(tn.parentElement);
+                    }
                 }
-            });
+            }
         }
         if (profitNodes.length === 0) return;
 
@@ -6181,7 +6365,7 @@
             }
 
             const labelEl = profitEl.previousElementSibling;
-            if (labelEl && /^(standard|pro|vip)\s*:?$/i.test((labelEl.textContent || '').replace(/\s+/g, ''))) {
+            if (labelEl && /^(standards?|pro|vip)\s*:?$/i.test((labelEl.textContent || '').replace(/\s+/g, ''))) {
                 if (labelEl.textContent.trim().toLowerCase() !== tier.label) {
                     labelEl.textContent = tier.label;
                 }
@@ -6215,7 +6399,7 @@
             if (hasLive || hasDemo) {
                 best = cur;
                 const role = cur.getAttribute ? cur.getAttribute('role') : '';
-                if (cur.tagName === 'LI' || role === 'menuitem' || role === 'option') break;
+                if (cur.tagName === 'LI' || cur.tagName === 'A' || role === 'menuitem' || role === 'option' || cur.querySelector?.('input[type="radio"], [role="radio"]')) break;
             }
             cur = cur.parentElement;
         }
@@ -6299,20 +6483,45 @@
                 scopes.push(el);
             }
         };
-        document.querySelectorAll('.grOBD, .p0Ijl, ul[class*="account"]').forEach(addScope);
+        document.querySelectorAll('.grOBD, .p0Ijl, ul[class*="account" i], [data-qx-account]').forEach(el => {
+            addScope(el.hasAttribute('data-qx-account') ? el.parentElement : el);
+        });
         document.querySelectorAll('li.RDtBn, li[class*="RdTBn"]').forEach(li => addScope(li.parentElement));
         if (scopes.length === 0) {
+            const radios = document.querySelectorAll('input[type="radio"], [role="radio"]');
+            for (let ri = 0; ri < radios.length; ri++) {
+                let p = radios[ri].parentElement;
+                for (let up = 0; up < 6 && p && p !== document.body; up++) {
+                    const txt = p.textContent || '';
+                    if (txt.length < 900 && /live\s+account/i.test(txt) && /demo\s+account/i.test(txt)) {
+                        addScope(p);
+                        break;
+                    }
+                    p = p.parentElement;
+                }
+            }
+        }
+        if (scopes.length === 0 && document.body) {
             const now = performance.now();
-            if (allowFallbackScan || now - lastDropdownFallbackScanAt >= 6000) {
+            if (allowFallbackScan || now - lastDropdownFallbackScanAt >= 2000) {
                 lastDropdownFallbackScanAt = now;
-                const cand = document.querySelectorAll('ul, [role="menu"]');
-                for (let i = 0; i < cand.length && i < 400; i++) {
-                    const el = cand[i];
-                    if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
-                    if (el.querySelector && el.querySelector('qx-usermenu-trigger')) continue;
-                    const txt = el.textContent || '';
-                    if (txt.length < 700 && /live\s+account/i.test(txt) && (/demo\s+account/i.test(txt) || /daily\s+limit/i.test(txt))) {
-                        addScope(el);
+                const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+                let tn;
+                while ((tn = tw.nextNode())) {
+                    const v = tn.nodeValue;
+                    if (!v || v.length > 36 || (v.indexOf('Account') === -1 && v.indexOf('account') === -1)) continue;
+                    if (/^(?:live|demo)\s+account$/i.test(stripZeroWidth(v).trim())) {
+                        let p = tn.parentElement;
+                        if (!p || p.closest('#settingsPopup, #qxPopupTxOverlay, #qxAnalyticsModal, #qxTxModal, #qx-tx-overlay')) continue;
+                        for (let up = 0; up < 6 && p && p !== document.body; up++) {
+                            const txt = p.textContent || '';
+                            if (txt.length < 950 && /live\s+account/i.test(txt) && /demo\s+account/i.test(txt)) {
+                                addScope(p);
+                                break;
+                            }
+                            p = p.parentElement;
+                        }
+                        if (scopes.length > 0) break;
                     }
                 }
             }
@@ -6470,7 +6679,6 @@
         if (liveBalNum === null && typeof lastValidBalance === 'number' && Number.isFinite(lastValidBalance) && lastValidBalance >= 0) {
             liveBalNum = lastValidBalance;
         }
-        const formattedLive = (liveBalNum !== null && Number.isFinite(liveBalNum) && liveBalNum >= 0) ? formatUsd(liveBalNum) : null;
 
         const isDemoReset = localStorage.getItem('demoBalanceReset') === '1';
         const storedDemo = localStorage.getItem('demoBalance');
@@ -6549,6 +6757,14 @@
 
             if (rows.length >= 2) {
                 const demoItem = rows.find(r => r.hasDemoHint || (!r.hasLiveHint && !r.hasDailyLimit && r.idx >= 1));
+                if (demoItem?.row && (liveBalNum === null || (isStickyDemoActive() && liveBalNum === 0))) {
+                    const origDemoNode = demoItem.row.querySelector('[data-qx-orig-demo-text]');
+                    const parsedDemoRowBal = parseDollarAmount(origDemoNode?.dataset?.qxOrigDemoText || demoItem.row.textContent || '');
+                    if (parsedDemoRowBal !== null && Number.isFinite(parsedDemoRowBal) && parsedDemoRowBal > 0) {
+                        liveBalNum = saveValidBalanceCache(parsedDemoRowBal);
+                    }
+                }
+                const formattedLive = (liveBalNum !== null && Number.isFinite(liveBalNum) && liveBalNum >= 0) ? formatUsd(liveBalNum) : null;
                 const demoOriginalRuj = demoItem?.row ? [...demoItem.row.querySelectorAll('.RujZE')].find(el => !el.hasAttribute('data-qx-synth-dot')) : null;
 
                 rows.forEach(item => {
@@ -6601,6 +6817,10 @@
                                 if (inputRadio.checked) inputRadio.checked = false;
                                 if (inputRadio.hasAttribute('checked')) inputRadio.removeAttribute('checked');
                             }
+                            const roleRadio = item.row.querySelector('[role="radio"]');
+                            if (roleRadio && roleRadio.getAttribute('aria-checked') !== 'false') {
+                                roleRadio.setAttribute('aria-checked', 'false');
+                            }
 
                             if (formattedDemo) {
                                 setFirstDollarText(item.row, formattedDemo, true);
@@ -6632,6 +6852,10 @@
                                 if (!inputRadio.checked) inputRadio.checked = true;
                                 if (!inputRadio.hasAttribute('checked')) inputRadio.setAttribute('checked', 'checked');
                             }
+                            const roleRadio = item.row.querySelector('[role="radio"]');
+                            if (roleRadio && roleRadio.getAttribute('aria-checked') !== 'true') {
+                                roleRadio.setAttribute('aria-checked', 'true');
+                            }
                             let spanRuj = item.row.querySelector('.RujZE');
                             if (!spanRuj && demoOriginalRuj && inputRadio && inputRadio.parentElement) {
                                 spanRuj = demoOriginalRuj.cloneNode(true);
@@ -6661,18 +6885,40 @@
         return true;
     }
 
+    function findHeaderTriggerContainers() {
+        const out = new Set();
+        document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger, header [class*="user" i], header [class*="account" i], header [class*="balance" i], header button, header a, header [role="button"]').forEach(el => {
+            if (el) out.add(el);
+        });
+        const hdr = document.querySelector('header, .RyAkb, [class*="header" i], [class*="topbar" i], [class*="navbar" i]');
+        if (hdr) {
+            hdr.querySelectorAll('div, span, button, a').forEach(el => {
+                if (out.size >= 40 || el.childElementCount > 10) return;
+                const txt = el.textContent || '';
+                if (txt.length > 0 && txt.length < 70 && /\$\s*[\d,]+/.test(txt) && /\b(demo|live)(\s+account)?\b/i.test(txt)) {
+                    out.add(el);
+                }
+            });
+        }
+        return [...out];
+    }
+
     function fixAccountAndIcon(balance) {
-        if (balance === null) return;
-        fixDropdownLevelCard(balance);
+        const effectiveBal = (typeof balance === 'number' && Number.isFinite(balance))
+            ? balance
+            : (typeof lastValidBalance === 'number' && Number.isFinite(lastValidBalance) ? lastValidBalance : 0);
+        if (balance !== null && Number.isFinite(balance)) {
+            fixDropdownLevelCard(balance);
+        }
         removeBonusBanner();
-        dedupeHeaderLevelIcons(balance);
+        dedupeHeaderLevelIcons(effectiveBal);
 
         const isDesktop = isDesktopHeaderMode(null);
         const desiredHeaderText = isDesktop ? 'LIVE ACCOUNT' : 'LIVE';
         const balFontPx = isDesktop ? '13px' : '12.5px';
-        const level = getLevel(balance);
+        const level = getLevel(effectiveBal);
 
-        const candidateBoxes = document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger, header [class*="user" i], header [class*="account" i], header [class*="balance" i], header button, header a');
+        const candidateBoxes = findHeaderTriggerContainers();
         candidateBoxes.forEach(box => {
             if (!box || box.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
             if (isDropdownAccountNode(box)) return;
@@ -6689,7 +6935,7 @@
             if (innerShadow) sanitizeShadowRootNow(innerShadow);
             if (!hasAccessibleShadow && !hasMixedDropdown) {
                 if (!isExplicitBox && (!/\b(demo|live)(\s+account)?\b/i.test(rawText) || !/\$\s*[\d,]/.test(rawText))) return;
-                if (!/\b(demo|live)(\s+account)?\b/i.test(rawText) && !box.querySelector('svg.icon-academic, svg.qx-level-icon')) return;
+                if (!/\b(demo|live)(\s+account)?\b/i.test(rawText) && !box.querySelector('svg.icon-academic, svg.qx-level-icon, svg')) return;
                 applyLevelSvgToContainer(box, level, false);
             }
 
@@ -7287,16 +7533,24 @@
                         proxy.addEventListener('click', (ev) => {
                             ev.preventDefault();
                             ev.stopPropagation();
-                            const clickTarget = trigger || parentHost.closest('.uoy2n, .QE4Zb, .v2KPX');
-                            const fallbackHost = parentHost.closest('.uoy2n, .QE4Zb, .v2KPX');
+                            const clickTarget = trigger || parentHost.closest('.uoy2n, .QE4Zb, .v2KPX, button, [role="button"]') || parentHost;
+                            const fallbackHost = parentHost.closest('.uoy2n, .QE4Zb, .v2KPX, button, [role="button"]') || parentHost;
                             const fireClick = (targetNode) => {
                                 if (!targetNode || targetNode === proxy) return;
                                 try {
-                                    targetNode.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, view: window }));
+                                    if (typeof PointerEvent !== 'undefined') {
+                                        targetNode.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, view: window }));
+                                    } else {
+                                        targetNode.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, view: window }));
+                                    }
                                     targetNode.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true, view: window }));
                                     targetNode.click();
                                     targetNode.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, composed: true, view: window }));
-                                    targetNode.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, cancelable: true, composed: true, view: window }));
+                                    if (typeof PointerEvent !== 'undefined') {
+                                        targetNode.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, composed: true, view: window }));
+                                    } else {
+                                        targetNode.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, cancelable: true, composed: true, view: window }));
+                                    }
                                 } catch (e) {}
                             };
                             const hadMenuBefore = findAccountDropdownScopes(true).length > 0;
@@ -7343,7 +7597,7 @@
         cleanTitle();
         const desiredHeaderWord = getDesiredHeaderLabel(null, document.querySelector('qx-usermenu-trigger'));
         try {
-            document.querySelectorAll('.v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger').forEach(hdrEl => {
+            findHeaderTriggerContainers().forEach(hdrEl => {
                 if (!hdrEl || hdrEl.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
                 const isTrig = hdrEl.localName === 'qx-usermenu-trigger';
                 replaceSplitDemoTextRuns(hdrEl, desiredHeaderWord, isTrig);
@@ -7364,7 +7618,9 @@
 
         const desiredHeaderWord = getDesiredHeaderLabel(null, document.querySelector('qx-usermenu-trigger'));
         try {
-            document.querySelectorAll('header, .v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger').forEach(hdrEl => {
+            const hdrNodes = new Set(document.querySelectorAll('header, .v2KPX, .QE4Zb, .uoy2n, qx-usermenu-trigger'));
+            findHeaderTriggerContainers().forEach(n => hdrNodes.add(n));
+            hdrNodes.forEach(hdrEl => {
                 if (!hdrEl || hdrEl.closest('.qx-live-trigger-proxy, .grOBD, .p0Ijl, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
                 const isTrig = hdrEl.localName === 'qx-usermenu-trigger';
                 replaceSplitDemoTextRuns(hdrEl, desiredHeaderWord, isTrig);
@@ -7400,10 +7656,14 @@
                     node.nodeValue = /account/i.test(txt) ? 'LIVE ACCOUNT' : desiredHeaderWord;
                     continue;
                 }
-                if (/demo-trade|demo trading|\bdemo\b/i.test(txt)) {
+                if (/demo-trade|demo\s+trading|\bdemo\b/i.test(txt)) {
                     const updated = txt
                         .replace(/demo-trade/gi, 'trade')
-                        .replace(/Demo trading/gi, 'Live trading')
+                        .replace(/demo(\s+)trading/gi, (m, sp) => {
+                            if (m === m.toUpperCase()) return 'LIVE' + sp + 'TRADING';
+                            const second = m.slice(4 + sp.length);
+                            return (m[0] === 'D' ? 'Live' : 'live') + sp + (second[0] === 'T' ? 'Trading' : 'trading');
+                        })
                         .replace(/\bDEMO\s+ACCOUNT\b/g, 'LIVE ACCOUNT')
                         .replace(/\bDEMO\b(?!\s+Account)/g, 'LIVE')
                         .replace(/^\s*Demo\s*$/i, desiredHeaderWord);
