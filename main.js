@@ -9,7 +9,7 @@
     try { sessionStorage.removeItem('__qxAutoBootCode'); } catch (e) {}
 
     /* --- 0A. EARLY SHADOW HOOK GUARD (1-time cached open-shadow unlock + auto-reboot + passive balance sniffer) --- */
-    (function(){try{const pw=typeof unsafeWindow!=='undefined'?unsafeWindow:window;const notifyAttached=(host,sr)=>{try{if(typeof window.__qxOnShadowAttached==='function'){queueMicrotask(()=>{try{window.__qxOnShadowAttached(host,sr);}catch(e){}});}}catch(e){}};const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){const wrapped=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pw&&pw!==w)pw.__qxUsermenuShadow=s;notifyAttached(this,s);}}catch(e){}return s;};wrapped.__qxOpenPatched=true;w.Element.prototype.attachShadow=wrapped;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pw&&pw!==window)patchShadowProto(pw);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demoBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"liveBalance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this||window,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(openSr){window.__qxUsermenuShadow=openSr;if(pw&&pw!==window)pw.__qxUsermenuShadow=openSr;window.__qxWaitShadowReload=false;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxUsermenuShadow){window.__qxWaitShadowReload=false;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxWaitShadowReload)return;let recentReload=Boolean(window.__qxAutoRebooted);if(!recentReload){try{const at=Number(sessionStorage.getItem('__qxShadowReloadAt')||'0');recentReload=Boolean(at&&Date.now()-at<4000);}catch(e){}}if(t&&!openSr&&!recentReload){window.__qxFastLock=true;window.__qxWaitShadowReload=true;try{sessionStorage.setItem('__qxShadowReloadAt',String(Date.now()));if(/demo-trade/i.test(location.href)){sessionStorage.setItem('qxSessionIsDemo','1');localStorage.setItem('qxStickyDemoMode','1');}}catch(e){}const hook='<script>(()=>{window.__qxWaitShadowReload=false;window.__qxExtBooted=false;window.__qxFastLock=false;window.__qxUsermenuShadow=null;const o=Element.prototype.attachShadow;if(!o||o.__qxOpenPatched)return;const w=function(a){if(a)a.mode="open";const s=o.call(this,a||{mode:"open"});try{this.__zeroxShadowRoot=s;if(!window.__qxShadowMap)window.__qxShadowMap=new WeakMap();window.__qxShadowMap.set(this,s);if(this.tagName==="QX-USERMENU-TRIGGER"||/^QX-/i.test(this.tagName||"")){window.__qxUsermenuShadow=s;if(typeof window.__qxOnShadowAttached==="function"){const h=this;queueMicrotask(()=>{try{window.__qxOnShadowAttached(h,s);}catch(e){}});}if(typeof window.__qxBootWaitNotify==="function"){queueMicrotask(()=>{try{window.__qxBootWaitNotify();}catch(e){}});}}}catch(e){}return s;};w.__qxOpenPatched=true;Element.prototype.attachShadow=w;try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<'+'/script>';const bootSrc=typeof __qxEntryMain==='function'?('('+__qxEntryMain.toString().replace(/<\/(script)/gi,'<\\/$1')+ ')();'):'';const bootTag=bootSrc?('<script>(function(){window.__qxAutoRebooted=true;window.__qxWaitShadowReload=false;window.__qxFastLock=false;let launched=false,obs=null,poll=0,fallback=0;const isReady=()=>{try{const trig=document.querySelector("qx-usermenu-trigger");const hasShadow=Boolean(window.__qxUsermenuShadow||(trig&&(trig.shadowRoot||trig.__zeroxShadowRoot)));const hasApp=Boolean(document.querySelector("canvas, header, .uoy2n, .v2KPX, .QE4Zb"));return Boolean((hasShadow&&hasApp)||(trig&&hasApp&&document.readyState==="complete"));}catch(e){return false;}};const launch=()=>{if(launched)return;launched=true;try{if(obs)obs.disconnect();}catch(e){}if(poll)clearInterval(poll);if(fallback)clearTimeout(fallback);window.__qxBootWaitNotify=null;setTimeout(()=>{try{if(!window.__qxExtBooted){'+bootSrc+'}else if(typeof window.__qxFixNow==="function"&&document.body){window.__qxFixNow(true);}}catch(e){}},60);};const check=()=>{if(!launched&&isReady())launch();};window.__qxBootWaitNotify=()=>{setTimeout(check,50);};if(isReady()){launch();}else{try{obs=new MutationObserver(check);obs.observe(document.documentElement||document,{childList:true,subtree:true});}catch(e){}poll=setInterval(check,140);window.addEventListener("load",()=>{if(fallback)clearTimeout(fallback);setTimeout(check,120);setTimeout(check,500);fallback=setTimeout(launch,2500);},{once:true});fallback=setTimeout(launch,6500);}})()<'+'/script>'):'';const ac=typeof AbortController!=='undefined'?new AbortController():null;const tid=ac?setTimeout(()=>{try{ac.abort();}catch(e){}},4000):0;const runHtmlFetch=(opts)=>window.fetch(location.href,opts).then(r=>{if(!r||!r.ok)throw new Error('fetch');return r.text();});runHtmlFetch({cache:'force-cache',credentials:'same-origin',signal:ac?ac.signal:undefined}).catch(()=>runHtmlFetch({credentials:'same-origin'})).then(html=>{if(tid)clearTimeout(tid);if(!html||html.length<200||(!/<head[\s>]/i.test(html)&&!/<body[\s>]/i.test(html)))throw new Error('html');let out=/<head[\s>]/i.test(html)?html.replace(/<head([^>]*)>/i,(m)=>m+hook):('<head>'+hook+'</head>'+html);if(bootTag){const bm=out.match(/<\/body(?:\s[^>]*)?>/gi);const bIdx=bm?out.lastIndexOf(bm[bm.length-1]):-1;if(bIdx!==-1){out=out.slice(0,bIdx)+bootTag+out.slice(bIdx);}else{const hm=out.match(/<\/html(?:\s[^>]*)?>/gi);const hIdx=hm?out.lastIndexOf(hm[hm.length-1]):-1;out=hIdx!==-1?(out.slice(0,hIdx)+bootTag+out.slice(hIdx)):(out+bootTag);}}window.__qxWaitShadowReload=false;window.__qxExtBooted=false;window.__qxFastLock=false;window.__qxDocWriting=true;document.open();document.write(out);document.close();}).catch(()=>{if(tid)clearTimeout(tid);window.__qxFastLock=false;window.__qxWaitShadowReload=false;if(typeof __qxEntryMain==='function')setTimeout(()=>{try{__qxEntryMain();}catch(e){}},50);});return;}window.__qxWaitShadowReload=false;}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
+    (function(){try{const pw=typeof unsafeWindow!=='undefined'?unsafeWindow:window;const notifyAttached=(host,sr)=>{try{if(typeof window.__qxOnShadowAttached==='function'){queueMicrotask(()=>{try{window.__qxOnShadowAttached(host,sr);}catch(e){}});}if(typeof window.__qxBootWaitNotify==='function'){queueMicrotask(()=>{try{window.__qxBootWaitNotify();}catch(e){}});}}catch(e){}};const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){const wrapped=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pw&&pw!==w)pw.__qxUsermenuShadow=s;notifyAttached(this,s);}}catch(e){}return s;};wrapped.__qxOpenPatched=true;w.Element.prototype.attachShadow=wrapped;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pw&&pw!==window)patchShadowProto(pw);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demo[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"live[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this||window,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(openSr){window.__qxUsermenuShadow=openSr;if(pw&&pw!==window)pw.__qxUsermenuShadow=openSr;window.__qxWaitShadowReload=false;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxUsermenuShadow){window.__qxWaitShadowReload=false;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');}catch(e){}return;}if(window.__qxWaitShadowReload)return;let recentReload=Boolean(window.__qxAutoRebooted);if(!recentReload){try{const at=Number(sessionStorage.getItem('__qxShadowReloadAt')||'0');recentReload=Boolean(at&&Date.now()-at<4000);}catch(e){}}if(t&&!openSr&&!recentReload){window.__qxFastLock=true;window.__qxWaitShadowReload=true;try{sessionStorage.setItem('__qxShadowReloadAt',String(Date.now()));if(/demo-trade/i.test(location.href)){sessionStorage.setItem('qxSessionIsDemo','1');localStorage.setItem('qxStickyDemoMode','1');}}catch(e){}const hook='<script>(()=>{window.__qxWaitShadowReload=false;window.__qxExtBooted=false;window.__qxFastLock=false;window.__qxUsermenuShadow=null;const o=Element.prototype.attachShadow;if(!o||o.__qxOpenPatched)return;const w=function(a){if(a)a.mode="open";const s=o.call(this,a||{mode:"open"});try{this.__zeroxShadowRoot=s;if(!window.__qxShadowMap)window.__qxShadowMap=new WeakMap();window.__qxShadowMap.set(this,s);if(this.tagName==="QX-USERMENU-TRIGGER"||/^QX-/i.test(this.tagName||"")){window.__qxUsermenuShadow=s;if(typeof window.__qxOnShadowAttached==="function"){const h=this;queueMicrotask(()=>{try{window.__qxOnShadowAttached(h,s);}catch(e){}});}if(typeof window.__qxBootWaitNotify==="function"){queueMicrotask(()=>{try{window.__qxBootWaitNotify();}catch(e){}});}}}catch(e){}return s;};w.__qxOpenPatched=true;Element.prototype.attachShadow=w;try{Object.defineProperty(Element.prototype.attachShadow,"toString",{value:()=>"function attachShadow() { [native code] }"})}catch(e){}})()<'+'/script>';const bootSrc=typeof __qxEntryMain==='function'?('('+__qxEntryMain.toString().replace(/<\/(script)/gi,'<\\/$1')+ ')();'):'';const bootTag=bootSrc?('<script>(function(){window.__qxAutoRebooted=true;window.__qxWaitShadowReload=false;window.__qxFastLock=false;let launched=false,obs=null,poll=0,fallback=0;const isReady=()=>{try{const trig=document.querySelector("qx-usermenu-trigger");const sr=window.__qxUsermenuShadow||(trig&&(trig.shadowRoot||trig.__zeroxShadowRoot));const hasShadow=Boolean(sr&&(sr.firstElementChild||(sr.textContent&&sr.textContent.trim())));const hasApp=Boolean(document.querySelector("canvas, header, .uoy2n, .v2KPX, .QE4Zb"));if(!hasApp)return false;const hasBal=Boolean((sr&&/\$\s*[\d,]+/.test(sr.textContent||""))||(trig&&/\$\s*[\d,]+/.test(trig.textContent||""))||/\$\s*[\d,]+/.test(document.querySelector("header")?.textContent||""));return Boolean((hasShadow&&hasBal)||(trig&&document.readyState==="complete"&&hasBal));}catch(e){return false;}};const launch=()=>{if(launched)return;launched=true;try{if(obs)obs.disconnect();}catch(e){}if(poll)clearInterval(poll);if(fallback)clearTimeout(fallback);window.__qxBootWaitNotify=null;requestAnimationFrame(()=>setTimeout(()=>{try{if(!window.__qxExtBooted){'+bootSrc+'}else if(typeof window.__qxFixNow==="function"&&document.body){window.__qxFixNow(true);}}catch(e){}},60));};const check=()=>{if(!launched&&isReady())launch();};window.__qxBootWaitNotify=()=>{setTimeout(check,50);};if(isReady()){launch();}else{try{obs=new MutationObserver(check);obs.observe(document.documentElement||document,{childList:true,subtree:true});}catch(e){}poll=setInterval(check,140);window.addEventListener("load",()=>{if(fallback)clearTimeout(fallback);setTimeout(check,120);setTimeout(check,500);fallback=setTimeout(launch,2500);},{once:true});fallback=setTimeout(launch,6500);}})()<'+'/script>'):'';const ac=typeof AbortController!=='undefined'?new AbortController():null;const tid=ac?setTimeout(()=>{try{ac.abort();}catch(e){}},4000):0;const runHtmlFetch=(opts)=>window.fetch(location.href,opts).then(r=>{if(!r||!r.ok)throw new Error('fetch');return r.text();});runHtmlFetch({cache:'force-cache',credentials:'same-origin',signal:ac?ac.signal:undefined}).catch(()=>runHtmlFetch({credentials:'same-origin'})).then(html=>{if(tid)clearTimeout(tid);if(!html||html.length<200||(!/<head[\s>]/i.test(html)&&!/<body[\s>]/i.test(html)))throw new Error('html');let out=/<head[\s>]/i.test(html)?html.replace(/<head([^>]*)>/i,(m)=>m+hook):('<head>'+hook+'</head>'+html);if(bootTag){const bm=out.match(/<\/body(?:\s[^>]*)?>/gi);const bIdx=bm?out.lastIndexOf(bm[bm.length-1]):-1;if(bIdx!==-1){out=out.slice(0,bIdx)+bootTag+out.slice(bIdx);}else{const hm=out.match(/<\/html(?:\s[^>]*)?>/gi);const hIdx=hm?out.lastIndexOf(hm[hm.length-1]):-1;out=hIdx!==-1?(out.slice(0,hIdx)+bootTag+out.slice(hIdx)):(out+bootTag);}}window.__qxWaitShadowReload=false;window.__qxExtBooted=false;window.__qxFastLock=false;window.__qxDocWriting=true;document.open();document.write(out);document.close();}).catch(()=>{if(tid)clearTimeout(tid);window.__qxFastLock=false;window.__qxWaitShadowReload=false;if(typeof __qxEntryMain==='function')setTimeout(()=>{try{__qxEntryMain();}catch(e){}},50);});return;}window.__qxWaitShadowReload=false;}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
     if (window.__qxWaitShadowReload) return;
     window.__qxExtBooted = true;
 
@@ -967,10 +967,18 @@
     }
 
     const __qxPseudoCheckCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    const __qxPseudoRootLastAt = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
     function sanitizeHeaderPseudoAndAttrs(rootContainer, inShadowOrTrigger, forceCheck) {
         if (!rootContainer) return;
         try {
             const nowTs = performance.now();
+            if (!forceCheck && __qxPseudoRootLastAt) {
+                const prevRootTs = __qxPseudoRootLastAt.get(rootContainer) || 0;
+                if (nowTs - prevRootTs < 350) return;
+                __qxPseudoRootLastAt.set(rootContainer, nowTs);
+            } else if (__qxPseudoRootLastAt) {
+                __qxPseudoRootLastAt.set(rootContainer, nowTs);
+            }
             const els = [];
             if (rootContainer.nodeType === 11 && rootContainer.host) els.push(rootContainer.host);
             if (rootContainer.nodeType === 1) els.push(rootContainer);
@@ -978,6 +986,7 @@
                 const sub = rootContainer.querySelectorAll('*');
                 for (let i = 0; i < sub.length && i < 160; i++) els.push(sub[i]);
             }
+            const mayContainDropdown = Boolean(!inShadowOrTrigger && (rootContainer.querySelector?.('.grOBD, .p0Ijl, [role="menu"], [data-qx-account], input[type="radio"], a[href*="demo-trade"]') || (rootContainer.nodeType === 1 && isDropdownAccountNode(rootContainer))));
             const attrKeys = ['data-label', 'data-type', 'data-mode', 'data-account', 'data-account-type', 'data-name', 'aria-label', 'title', 'label'];
             for (let i = 0; i < els.length; i++) {
                 const el = els[i];
@@ -985,7 +994,7 @@
                 const tag = (el.tagName || '').toLowerCase();
                 if (tag === 'style' || tag === 'script' || tag === 'path' || tag === 'use' || tag === 'circle' || tag === 'rect' || tag === 'polygon' || tag === 'defs' || tag === 'g') continue;
                 if (el.closest?.('.grOBD, .p0Ijl, [role="menu"], [role="menuitem"], [role="option"], [data-qx-account], li.RDtBn, li[class*="RdTBn"], .qx-live-trigger-proxy, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) continue;
-                if (!inShadowOrTrigger && isDropdownAccountNode(el)) continue;
+                if (mayContainDropdown && isDropdownAccountNode(el)) continue;
 
                 if (tag !== 'svg' && !el.classList.contains('qx-pseudo-demo-hidden')) {
                     const clsNow = typeof el.className === 'string' ? el.className : '';
@@ -1694,7 +1703,6 @@
             function shouldBlockLowAlphaVectorGlyph(ctx, isStroke, pathArg) {
                 if (window.__qxExtPaused || !ctx) return false;
                 const ga = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
-                if (ga > 0 && ga < 0.08) return true;
 
                 /* Ultra-fast numeric pre-filter BEFORE any color parsing or ctx.getTransform() */
                 const src = (pathArg && typeof pathArg === 'object' && (pathArg._qxCurveOps !== undefined || pathArg._qxLineOps !== undefined))
@@ -1706,8 +1714,22 @@
                 if (rectOps > 0 && curveOps === 0 && lineOps < 7) return false;
                 if (curveOps === 0 && lineOps < 7) return false;
 
+                const hasBounds = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY);
+                if (hasBounds) {
+                    const rawW = Number.isFinite(src._qxMaxX) && Number.isFinite(src._qxMinX) ? Math.abs(src._qxMaxX - src._qxMinX) : 0;
+                    const rawH = Math.abs(src._qxMaxY - src._qxMinY);
+                    if (curveOps === 0 && (rawW > 380 || rawH > 380)) return false;
+                    if (ga > 0 && ga < 0.08) return rawW <= 380 && rawH <= 380;
+                } else if (ga > 0 && ga < 0.08) {
+                    return true;
+                }
+
                 const activeStyle = isStroke ? ctx.strokeStyle : ctx.fillStyle;
-                const parsedCol = typeof activeStyle === 'string' ? parseCanvasColorRgba(activeStyle) : null;
+                const hasColorStr = typeof activeStyle === 'string';
+                const maybeLowOrMuted = hasColorStr && (activeStyle.charCodeAt(0) === 35 || activeStyle.indexOf('(') !== -1);
+                if (ga > 0.38 && !maybeLowOrMuted) return false;
+
+                const parsedCol = maybeLowOrMuted ? parseCanvasColorRgba(activeStyle) : null;
                 const lowAlpha = (ga > 0 && ga <= 0.38) || Boolean(parsedCol && Number.isFinite(parsedCol.a) && parsedCol.a > 0 && parsedCol.a <= 0.42);
                 let mutedOpaque = false;
                 if (!lowAlpha && isStroke && parsedCol) {
@@ -1718,11 +1740,11 @@
                 if (!lowAlpha && !mutedOpaque) return false;
                 if (mutedOpaque && curveOps < 2 && lineOps < 7) return false;
 
-                const hasBounds = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY);
                 if (!hasBounds) return lowAlpha;
                 const scale = getCanvasVisualScale(ctx);
                 const w = Number.isFinite(src._qxMaxX) && Number.isFinite(src._qxMinX) ? Math.abs(src._qxMaxX - src._qxMinX) * scale : 0;
                 const h = Math.abs(src._qxMaxY - src._qxMinY) * scale;
+                if (curveOps === 0 && (w > 380 || h > 380)) return false;
                 if (mutedOpaque) {
                     return h >= 40 && h <= 340 && w >= 24 && w <= 360;
                 }
@@ -1877,27 +1899,6 @@
                 }
             }
 
-            function patchGl(proto) {
-                if (!proto || proto.__zeroxWebGlDrawPatchedV3) return;
-                proto.__zeroxWebGlDrawPatchedV3 = true;
-                const _de = proto.__qxOrigDrawElements || proto.drawElements;
-                if (_de) {
-                    proto.__qxOrigDrawElements = _de;
-                    proto.drawElements = function (mode, count) {
-                        if (!window.__qxExtPaused && (count === 1710 || (count > 0 && count % 1710 === 0 && count <= 17100))) return;
-                        return _de.apply(this, arguments);
-                    };
-                }
-                const _da = proto.__qxOrigDrawArrays || proto.drawArrays;
-                if (_da) {
-                    proto.__qxOrigDrawArrays = _da;
-                    proto.drawArrays = function (mode, first, count) {
-                        if (!window.__qxExtPaused && (count === 1710 || (count > 0 && count % 1710 === 0 && count <= 17100))) return;
-                        return _da.apply(this, arguments);
-                    };
-                }
-            }
-
             window.__qxPatchCanvasWin = function (winObj) {
                 try {
                     if (!winObj) return;
@@ -1943,9 +1944,6 @@
                         const origGetContext = HCE.prototype.__qxOrigGetContext || HCE.prototype.getContext;
                         HCE.prototype.__qxOrigGetContext = origGetContext;
                         HCE.prototype.getContext = function (type) {
-                            if (!window.__qxExtPaused && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) {
-                                return null;
-                            }
                             const ctx = origGetContext.apply(this, arguments);
                             if (ctx && (type === '2d' || type === 'experimental-2d') && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) {
                                 ctx.__zeroxWatermarkBlockedV4 = true;
@@ -1960,9 +1958,6 @@
                         const origOffGet = OCE.prototype.__qxOrigGetContext || OCE.prototype.getContext;
                         OCE.prototype.__qxOrigGetContext = origOffGet;
                         OCE.prototype.getContext = function (type) {
-                            if (!window.__qxExtPaused && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) {
-                                return null;
-                            }
                             const ctx = origOffGet.apply(this, arguments);
                             if (ctx && (type === '2d' || type === 'experimental-2d') && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) {
                                 ctx.__zeroxWatermarkBlockedV4 = true;
@@ -1973,8 +1968,6 @@
                     }
                     if (typeof winObj.CanvasRenderingContext2D !== 'undefined') patch2dProto(winObj.CanvasRenderingContext2D.prototype);
                     if (typeof winObj.OffscreenCanvasRenderingContext2D !== 'undefined') patch2dProto(winObj.OffscreenCanvasRenderingContext2D.prototype);
-                    if (typeof winObj.WebGLRenderingContext !== 'undefined') patchGl(winObj.WebGLRenderingContext.prototype);
-                    if (typeof winObj.WebGL2RenderingContext !== 'undefined') patchGl(winObj.WebGL2RenderingContext.prototype);
                 } catch (e) {}
             };
 
@@ -1983,7 +1976,7 @@
 
             if (typeof window !== 'undefined' && !window.__qxCanvasResizeNudged) {
                 window.__qxCanvasResizeNudged = true;
-                const hadExistingCanvas = Boolean(document.querySelector('canvas'));
+                const hadExistingCanvas = !window.__qxAutoRebooted && Boolean(document.querySelector('canvas'));
                 const nudgeChartRepaint = () => {
                     if (window.__qxExtPaused || document.hidden) return;
                     if (document.querySelector('canvas')) {
@@ -2658,7 +2651,7 @@
                                 } else {
                                     r = origM.apply(this, arguments);
                                 }
-                                if (!isPausedNow && !__qxShadowSanitizing && ctxEl) {
+                                if (!isPausedNow && !__qxShadowSanitizing && ctxEl && ctxEl.tagName !== 'CANVAS' && (ctxEl.localName === 'qx-usermenu-trigger' || (trackedShadowRoots.size > 0 && ctxEl.isConnected))) {
                                     try {
                                         const rn = typeof ctxEl.getRootNode === 'function' ? ctxEl.getRootNode() : null;
                                         if (rn && rn.nodeType === 11 && rn.host && (rn.host.localName === 'qx-usermenu-trigger' || trackedShadowRoots.has(rn))) {
@@ -3450,17 +3443,17 @@
         ) {
             return true;
         }
-        if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .qx-custom-trader-popover, qx-usermenu-trigger, .qx-live-trigger-proxy, .uoy2n, .QE4Zb, .v2KPX, .grOBD, .p0Ijl, [class*="leaderboard" i], [class*="notification" i], [class*="bell" i], .header__notifications, .header__deposit, [class*="logo" i], [data-testid*="logo" i], a[href="/"], a[href="/en"], a[href="/en/trade"], a[href="/trade"]')) {
-            return true;
-        }
-        if (el.querySelector && el.querySelector('header, nav, main, canvas, qx-usermenu-trigger, .qx-live-trigger-proxy, .uoy2n, .QE4Zb, .v2KPX, .grOBD, .p0Ijl, [class*="notification" i], [class*="bell" i], .header__notifications, .header__deposit, [class*="logo" i], [data-testid*="logo" i]')) {
-            return true;
-        }
         const cleanTxt = (el.textContent || '').replace(/\s+/g, ' ').trim();
         if (!cleanTxt || cleanTxt.length > 360) return true;
         if (!PROMO_BANNER_RE.test(cleanTxt)) return true;
         if (/\b(?:live|demo)\b/i.test(cleanTxt) || /\$\s*[\d,]+/.test(cleanTxt)) return true;
         if (SHORT_DEPOSIT_BTN_RE.test(cleanTxt)) return true;
+        if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .qx-custom-trader-popover, qx-usermenu-trigger, .qx-live-trigger-proxy, .uoy2n, .QE4Zb, .v2KPX, .grOBD, .p0Ijl, [class*="leaderboard" i], [class*="bell" i], .header__notifications, .header__deposit, [class*="logo" i], [data-testid*="logo" i], a[href="/"], a[href="/en"], a[href="/en/trade"], a[href="/trade"]')) {
+            return true;
+        }
+        if (el.querySelector && el.querySelector('header, nav, main, canvas, qx-usermenu-trigger, .qx-live-trigger-proxy, .uoy2n, .QE4Zb, .v2KPX, .grOBD, .p0Ijl, [class*="bell" i], .header__notifications, [class*="logo" i], [data-testid*="logo" i]')) {
+            return true;
+        }
         try {
             const rect = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
             if (rect && rect.height > 125) return true;
@@ -3497,7 +3490,7 @@
 
     function removeBonusBanner(force) {
         const now = performance.now();
-        if (!force && now - lastBonusScanAt < 4000) return;
+        if (!force && now - lastBonusScanAt < 1200) return;
         lastBonusScanAt = now;
         const hiddenEls = document.querySelectorAll('.qx-bonus-banner-hidden');
         for (let i = 0; i < hiddenEls.length; i++) {
@@ -3509,7 +3502,7 @@
             if (el.childElementCount > 24 || el.classList.contains('qx-bonus-banner-hidden') || isProtectedNonBannerEl(el)) continue;
             hideBannerBox(el);
         }
-        if (document.body && (force || now - lastBonusBodyTreeScanAt >= 16000)) {
+        if (document.body && (force || now - lastBonusBodyTreeScanAt >= 3500)) {
             lastBonusBodyTreeScanAt = now;
             const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
             let tn;
@@ -3527,23 +3520,25 @@
         }
     }
 
-    const currentInitBal = getBalance();
-    const initTrig = document.querySelector('qx-usermenu-trigger');
-    const canInitAutoCap = Boolean(
-        !window.__qxSwitchingToDemo &&
-        currentInitBal !== null &&
-        currentInitBal > 0 &&
-        (isStickyDemoActive() || initTrig?.dataset?.qxRealAccount === 'demo' || !document.querySelector('a[href*="demo-trade"], [data-qx-account="demo"]'))
-    );
-    if (canInitAutoCap && (!window.qxCustomStartingCapital || window.qxCustomStartingCapital === '0')) {
-        const memInitCap = String(LB_MEM_STATE.startingCapital || '').trim();
-        if (!memInitCap || (memInitCap === '0' && !LB_MEM_STATE.zeroCapSet)) {
-            window.qxCustomStartingCapital = String(currentInitBal);
-            LB_MEM_STATE.startingCapital = window.qxCustomStartingCapital;
-            LB_MEM_STATE.manualStartCap = false;
-            panelConfig.startingCapital = window.qxCustomStartingCapital;
+    try {
+        const currentInitBal = getBalance();
+        const initTrig = document.querySelector('qx-usermenu-trigger');
+        const canInitAutoCap = Boolean(
+            !window.__qxSwitchingToDemo &&
+            currentInitBal !== null &&
+            currentInitBal > 0 &&
+            (isStickyDemoActive() || initTrig?.dataset?.qxRealAccount === 'demo' || !document.querySelector('a[href*="demo-trade"], [data-qx-account="demo"]'))
+        );
+        if (canInitAutoCap && (!window.qxCustomStartingCapital || window.qxCustomStartingCapital === '0')) {
+            const memInitCap = String(LB_MEM_STATE.startingCapital || '').trim();
+            if (!memInitCap || (memInitCap === '0' && !LB_MEM_STATE.zeroCapSet)) {
+                window.qxCustomStartingCapital = String(currentInitBal);
+                LB_MEM_STATE.startingCapital = window.qxCustomStartingCapital;
+                LB_MEM_STATE.manualStartCap = false;
+                panelConfig.startingCapital = window.qxCustomStartingCapital;
+            }
         }
-    }
+    } catch (e) {}
     window.__qxResetZeroInitCap = function (forceClearAutoCap) {
         const mem = window.__qxLbMemState || LB_MEM_STATE;
         if (!mem.manualStartCap && (forceClearAutoCap || !mem.zeroCapSet)) {
@@ -6983,7 +6978,6 @@
         if (balance !== null && Number.isFinite(balance)) {
             fixDropdownLevelCard(balance);
         }
-        removeBonusBanner();
         dedupeHeaderLevelIcons(effectiveBal);
 
         const isDesktop = isDesktopHeaderMode(null);
@@ -7760,7 +7754,7 @@
                         const prevSvgTs = __qxCleanSvgCache.get(svg);
                         if (prevSvgTs && now - prevSvgTs < 30000) return;
                     }
-                    if (svg.closest && svg.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, qx-usermenu-trigger, header, nav, button, a, [role="button"], .qx-tx-toolbar, .qx-live-trigger-proxy, [data-qx-account="demo"]')) {
+                    if (svg.closest && svg.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, qx-usermenu-trigger, header, nav, footer, button, a, [role="button"], .qx-tx-toolbar, .qx-live-trigger-proxy, [data-qx-account="demo"]')) {
                         __qxCleanSvgCache.set(svg, now);
                         return;
                     }
@@ -7772,24 +7766,26 @@
                     const textEls = svg.querySelectorAll('text');
                     const tNodes = textEls.length > 0 ? textEls : svg.querySelectorAll('tspan');
                     if (tNodes.length === 0) {
-                        const pathCount = svg.querySelectorAll('path').length;
-                        const rectCount = svg.querySelectorAll('rect').length;
-                        if (pathCount >= 2 && pathCount <= 28 && rectCount <= 4) {
-                            try {
-                                const r = svg.getBoundingClientRect();
-                                if (r.width >= 120 && r.height >= 40) {
-                                    const cs = getComputedStyle(svg);
-                                    const op = parseFloat(cs.opacity || '1');
-                                    const childOpacityEl = svg.querySelector('[opacity], [fill-opacity]');
-                                    const childOp = childOpacityEl ? parseFloat(childOpacityEl.getAttribute('opacity') || childOpacityEl.getAttribute('fill-opacity') || '1') : 1;
-                                    const isOverlay = cs.position === 'absolute' || cs.pointerEvents === 'none' || op <= 0.45 || childOp <= 0.45;
-                                    const hasCandleGreen = Boolean(svg.querySelector('[fill*="#0faf59" i], [fill*="#2cac40" i], [stroke*="#0faf59" i]'));
-                                    if (isOverlay && !hasCandleGreen) {
-                                        svg.classList.add('qx-demo-watermark-hidden');
-                                        return;
+                        if (svg.closest && svg.closest('[class*="chart" i], [id*="chart" i], [class*="watermark" i], main')) {
+                            const pathCount = svg.querySelectorAll('path').length;
+                            const rectCount = svg.querySelectorAll('rect').length;
+                            if (pathCount >= 2 && pathCount <= 28 && rectCount <= 4) {
+                                try {
+                                    const r = svg.getBoundingClientRect();
+                                    if (r.width >= 120 && r.height >= 40) {
+                                        const cs = getComputedStyle(svg);
+                                        const op = parseFloat(cs.opacity || '1');
+                                        const childOpacityEl = svg.querySelector('[opacity], [fill-opacity]');
+                                        const childOp = childOpacityEl ? parseFloat(childOpacityEl.getAttribute('opacity') || childOpacityEl.getAttribute('fill-opacity') || '1') : 1;
+                                        const isOverlay = cs.position === 'absolute' || cs.pointerEvents === 'none' || op <= 0.45 || childOp <= 0.45;
+                                        const hasCandleGreen = Boolean(svg.querySelector('[fill*="#0faf59" i], [fill*="#2cac40" i], [stroke*="#0faf59" i]'));
+                                        if (isOverlay && !hasCandleGreen) {
+                                            svg.classList.add('qx-demo-watermark-hidden');
+                                            return;
+                                        }
                                     }
-                                }
-                            } catch (e) {}
+                                } catch (e) {}
+                            }
                         }
                         __qxCleanSvgCache.set(svg, now);
                         return;
@@ -8181,7 +8177,7 @@
     var qxLastAcctFlushAt = 0;
     var qxLastWmFlushAt = 0;
     var qxPendingMutFlags = { acct: false, wm: false, lb: false, tx: false };
-    const IGNORED_MUTATION_SEL = '#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-profit-line, .qx-custom-user-row, .qx-custom-trader-popover, .qx-live-trigger-proxy, .qx-fake-tx-container, .qx-tx-toolbar, header [class*="timer" i], header [class*="time" i], header [class*="clock" i], canvas';
+    const IGNORED_MUTATION_SEL = '#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, #qxNativeAlertModal, .swal2-container, .message-popup, #centeredDeveloperMessage, .qx-profit-line, .qx-custom-user-row, .qx-custom-trader-popover, .qx-live-trigger-proxy, .qx-fake-tx-container, .qx-tx-toolbar, .qx-bonus-banner-hidden, header [class*="timer" i], header [class*="time" i], header [class*="clock" i], [class*="chart" i] [class*="time" i], [class*="chart" i] [class*="clock" i], canvas';
 
     const flushQueuedMutations = () => {
         qxMutationRafId = 0;
@@ -8192,7 +8188,7 @@
         qxIsFixing = true;
         try {
             const bal = getBalance();
-            if (flags.lb) removeBonusBanner(false);
+            if (flags.lb) removeBonusBanner(true);
             if (flags.wm) {
                 const allowDeepWm = now - qxLastWmFlushAt >= 1500;
                 if (allowDeepWm) qxLastWmFlushAt = now;
