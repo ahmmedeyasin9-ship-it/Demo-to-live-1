@@ -69,7 +69,7 @@
     qxDiagLog(`Boot start | url=${location.pathname || ''}`, undefined, true);
 
     /* --- 0A. EARLY SHADOW HOOK GUARD (Non-blocking open-shadow unlock + passive balance sniffer, zero document.write freeze) --- */
-    (function(){try{const pw=typeof unsafeWindow!=='undefined'?unsafeWindow:window;const notifyAttached=(host,sr)=>{try{if(typeof window.__qxOnShadowAttached==='function'){queueMicrotask(()=>{try{window.__qxOnShadowAttached(host,sr);}catch(e){}});}if(typeof window.__qxBootWaitNotify==='function'){queueMicrotask(()=>{try{window.__qxBootWaitNotify();}catch(e){}});}}catch(e){}};const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){const wrapped=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pw&&pw!==w)pw.__qxUsermenuShadow=s;notifyAttached(this,s);}}catch(e){}return s;};wrapped.__qxOpenPatched=true;w.Element.prototype.attachShadow=wrapped;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pw&&pw!==window)patchShadowProto(pw);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demo[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"live[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this||window,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=t&&(t.shadowRoot||t.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(t)));if(openSr){window.__qxUsermenuShadow=openSr;if(pw&&pw!==window)pw.__qxUsermenuShadow=openSr;}window.__qxWaitShadowReload=false;window.__qxDocWriting=false;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');sessionStorage.removeItem('qxSessionIsDemo');localStorage.removeItem('qxStickyDemoMode');}catch(e){}}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
+    (function(){try{const pw=typeof unsafeWindow!=='undefined'?unsafeWindow:window;const notifyAttached=(host,sr)=>{try{if(typeof window.__qxOnShadowAttached==='function'){queueMicrotask(()=>{try{window.__qxOnShadowAttached(host,sr);}catch(e){}});}if(typeof window.__qxBootWaitNotify==='function'){queueMicrotask(()=>{try{window.__qxBootWaitNotify();}catch(e){}});}}catch(e){}};const getSr=(el)=>{if(!el)return null;try{return el.shadowRoot||el.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(el))||(pw&&pw.__qxShadowMap&&pw.__qxShadowMap.get(el))||null;}catch(e){return null;}};window.__qxGetShadowRoot=getSr;window.__qxEnsureUsermenuShadow=(el)=>getSr(el)||window.__qxUsermenuShadow||(pw&&pw.__qxUsermenuShadow)||null;if(pw&&pw!==window){try{pw.__qxGetShadowRoot=getSr;pw.__qxEnsureUsermenuShadow=window.__qxEnsureUsermenuShadow;}catch(e){}}const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){const wrapped=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pw&&pw!==w)pw.__qxUsermenuShadow=s;}notifyAttached(this,s);}catch(e){}return s;};wrapped.__qxOpenPatched=true;w.Element.prototype.attachShadow=wrapped;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pw&&pw!==window)patchShadowProto(pw);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demo[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"live[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this||window,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=getSr(t);if(openSr){window.__qxUsermenuShadow=openSr;if(pw&&pw!==window)pw.__qxUsermenuShadow=openSr;}window.__qxWaitShadowReload=false;window.__qxDocWriting=false;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');sessionStorage.removeItem('qxSessionIsDemo');localStorage.removeItem('qxStickyDemoMode');}catch(e){}}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
     window.__qxExtBooted = true;
 
     /* --- 0. PERSISTENT CONFIG, PAUSE HOOKS & POPUP STORAGE SYNC --- */
@@ -793,7 +793,37 @@
         } catch (e) {}
     }
 
-    function captureClosedShadowFromNode() {}
+    function captureClosedShadowFromNode(el) {
+        if (!el) return;
+        try {
+            if (el.nodeType === 11 && el.host) {
+                recordTrackedShadowRoot(el, el.host);
+                attachShadowObserver(el);
+                return;
+            }
+            if (el.nodeType !== 1) return;
+            const sr = el.shadowRoot || el.__zeroxShadowRoot || (window.__qxShadowMap && window.__qxShadowMap.get(el)) || (pageWin && pageWin.__qxShadowMap && pageWin.__qxShadowMap.get(el)) || null;
+            if (sr) {
+                recordTrackedShadowRoot(sr, el);
+                attachShadowObserver(sr);
+            }
+            if (typeof el.getRootNode === 'function') {
+                const rn = el.getRootNode();
+                if (rn && rn.nodeType === 11 && rn.host) {
+                    recordTrackedShadowRoot(rn, rn.host);
+                    attachShadowObserver(rn);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function scanHeaderShadowRoots() {
+        try {
+            document.querySelectorAll('qx-usermenu-trigger').forEach(trig => captureClosedShadowFromNode(trig));
+            if (window.__qxUsermenuShadow) attachShadowObserver(window.__qxUsermenuShadow);
+            if (pageWin && pageWin.__qxUsermenuShadow) attachShadowObserver(pageWin.__qxUsermenuShadow);
+        } catch (e) {}
+    }
     function stripZeroWidth(str) {
         return typeof str === 'string' ? str.replace(/[\u200B-\u200D\uFEFF\u00AD\u2060]/g, '') : '';
     }
@@ -878,9 +908,199 @@
             attachShadowObserver(sr);
         } catch (e) {}
     };
+    scanHeaderShadowRoots();
 
-    /* --- 2. CANVAS WATERMARK INTERCEPTOR DISABLED (Demo-to-Live removed for zero chart freeze/crash) --- */
-    window.__qxPatchCanvasWin = function () {};
+    /* --- 2. LIGHTWEIGHT CHART DEMO WATERMARK REMOVER (Zero-Freeze, Zero-Crash) --- */
+    __qxDiagState.wmSkipped = 0;
+    const __qxPatchedCanvasWins = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+    const __qxWatermarkSrcCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    let __qxEmptyPatternCanvas = null;
+
+    function isChartDemoWatermarkText(ctx, text) {
+        if (window.__qxExtPaused || typeof text !== 'string') return false;
+        const len = text.length;
+        if (len < 4 || len > 16) return false;
+        if (text.indexOf('D') === -1 && text.indexOf('d') === -1) return false;
+        const clean = text.replace(/[\s\u200B-\u200D\uFEFF._-]+/g, '');
+        if (!/^demo(?:account)?$/i.test(clean)) return false;
+        try {
+            const cvs = ctx && ctx.canvas;
+            const cw = cvs ? (cvs.width || 0) : 0;
+            const ch = cvs ? (cvs.height || 0) : 0;
+            if (cw < 160 || ch < 100) return false;
+            const f = String(ctx.font || '');
+            const pm = f.match(/(\d+(?:\.\d+)?)\s*px/i);
+            const fs = pm ? parseFloat(pm[1]) : 0;
+            const ga = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
+            if (fs >= 20 || ga <= 0.55 || !cvs.isConnected) return true;
+        } catch (e) {}
+        return false;
+    }
+
+    function isChartDemoWatermarkMedia(srcObj) {
+        if (window.__qxExtPaused || !srcObj || typeof srcObj !== 'object') return false;
+        if (__qxWatermarkSrcCache && __qxWatermarkSrcCache.has(srcObj)) {
+            return __qxWatermarkSrcCache.get(srcObj);
+        }
+        let hit = false;
+        try {
+            const url = String(srcObj.currentSrc || srcObj.src || '');
+            if (url) {
+                if (/(?:^|[/_.-])watermark|demo[^a-z0-9]*\.svg|demo[-_]?(?:wm|watermark)/i.test(url)) {
+                    hit = true;
+                } else if (url.indexOf('data:image/svg+xml') !== -1) {
+                    let dec = url;
+                    const b64m = url.match(/data:image\/svg\+xml[^;]*;base64,([A-Za-z0-9+/=_-]+)/i);
+                    if (b64m && b64m[1]) {
+                        dec = atob(b64m[1].replace(/-/g, '+').replace(/_/g, '/'));
+                    } else {
+                        const startIdx = url.indexOf('data:image/svg+xml');
+                        const tail = startIdx >= 0 ? url.slice(startIdx) : url;
+                        dec = decodeURIComponent(tail.replace(/%(?![0-9a-fA-F]{2})/g, '%' + '25'));
+                    }
+                    if (/\bdemo\b/i.test(dec) || /<text[^>]*>\s*d\s*e\s*m\s*o\s*<\/text>/i.test(dec)) hit = true;
+                }
+            }
+        } catch (e) {}
+        if (__qxWatermarkSrcCache) {
+            try { __qxWatermarkSrcCache.set(srcObj, hit); } catch (e) {}
+        }
+        return hit;
+    }
+
+    function patchTextAndImageOnProto(proto) {
+        if (!proto || proto.__qxWmPatched) return;
+        proto.__qxWmPatched = true;
+        if (typeof proto.fillText === 'function') {
+            const origFillText = proto.fillText;
+            proto.fillText = function (text) {
+                if (isChartDemoWatermarkText(this, text)) {
+                    __qxDiagState.wmSkipped++;
+                    return;
+                }
+                return origFillText.apply(this, arguments);
+            };
+        }
+        if (typeof proto.strokeText === 'function') {
+            const origStrokeText = proto.strokeText;
+            proto.strokeText = function (text) {
+                if (isChartDemoWatermarkText(this, text)) {
+                    __qxDiagState.wmSkipped++;
+                    return;
+                }
+                return origStrokeText.apply(this, arguments);
+            };
+        }
+        if (typeof proto.drawImage === 'function') {
+            const origDrawImage = proto.drawImage;
+            proto.drawImage = function (img) {
+                if (isChartDemoWatermarkMedia(img)) {
+                    __qxDiagState.wmSkipped++;
+                    return;
+                }
+                return origDrawImage.apply(this, arguments);
+            };
+        }
+        if (typeof proto.createPattern === 'function') {
+            const origCreatePattern = proto.createPattern;
+            proto.createPattern = function (img, rep) {
+                if (isChartDemoWatermarkMedia(img)) {
+                    __qxDiagState.wmSkipped++;
+                    try {
+                        if (!__qxEmptyPatternCanvas && typeof document !== 'undefined' && document.createElement) {
+                            __qxEmptyPatternCanvas = document.createElement('canvas');
+                            __qxEmptyPatternCanvas.width = 1;
+                            __qxEmptyPatternCanvas.height = 1;
+                        }
+                        if (__qxEmptyPatternCanvas) return origCreatePattern.call(this, __qxEmptyPatternCanvas, rep);
+                    } catch (e) {}
+                    return null;
+                }
+                return origCreatePattern.apply(this, arguments);
+            };
+        }
+    }
+
+    window.__qxPatchCanvasWin = function (w) {
+        try {
+            const targetWin = w || window;
+            if (!targetWin || (__qxPatchedCanvasWins && __qxPatchedCanvasWins.has(targetWin))) return;
+            if (__qxPatchedCanvasWins) __qxPatchedCanvasWins.add(targetWin);
+            if (targetWin.CanvasRenderingContext2D && targetWin.CanvasRenderingContext2D.prototype) {
+                patchTextAndImageOnProto(targetWin.CanvasRenderingContext2D.prototype);
+            }
+            if (targetWin.OffscreenCanvasRenderingContext2D && targetWin.OffscreenCanvasRenderingContext2D.prototype) {
+                patchTextAndImageOnProto(targetWin.OffscreenCanvasRenderingContext2D.prototype);
+            }
+        } catch (e) {}
+    };
+    window.__qxPatchCanvasWin(window);
+    if (pageWin && pageWin !== window) window.__qxPatchCanvasWin(pageWin);
+
+    var lastChartWmScanAt = 0;
+    function hideChartDemoWatermarks(force) {
+        if (window.__qxExtPaused || !document.body) return;
+        const now = performance.now();
+        if (!force && now - lastChartWmScanAt < 2000) return;
+        lastChartWmScanAt = now;
+        try {
+            document.querySelectorAll('.usFyP, [data-watermark], [data-testid*="watermark" i]').forEach(el => {
+                if (!el || el.tagName === 'CANVAS' || el.classList.contains('qx-demo-watermark-hidden')) return;
+                if (el.closest('header, qx-usermenu-trigger, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
+                el.classList.add('qx-demo-watermark-hidden');
+            });
+            const canvases = document.querySelectorAll('canvas');
+            for (let i = 0; i < canvases.length && i < 12; i++) {
+                const cvs = canvases[i];
+                if ((cvs.offsetWidth || cvs.width || 0) < 160 || (cvs.offsetHeight || cvs.height || 0) < 100) continue;
+                const scopes = [cvs.parentElement, cvs.parentElement?.parentElement].filter(Boolean);
+                for (let s = 0; s < scopes.length; s++) {
+                    const sc = scopes[s];
+                    if (sc === document.body || sc === document.documentElement || sc.tagName === 'HEADER') continue;
+                    const overlays = sc.querySelectorAll('div, span, p, svg, img, [class*="watermark" i]');
+                    for (let j = 0; j < overlays.length && j < 40; j++) {
+                        const ov = overlays[j];
+                        if (!ov || ov === cvs || ov.classList.contains('qx-demo-watermark-hidden')) continue;
+                        if (ov.tagName === 'CANVAS' || ov.contains(cvs)) continue;
+                        if (ov.closest('header, nav, button, a, input, qx-usermenu-trigger, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) continue;
+                        if (ov.querySelector && ov.querySelector('canvas, button, input, a')) continue;
+                        const cls = typeof ov.className === 'string' ? ov.className : '';
+                        const cleanTxt = (ov.textContent || '').replace(/[\s\u200B-\u200D\uFEFF._-]+/g, '').trim();
+                        const isTextWm = /^demo(?:account)?$/i.test(cleanTxt);
+                        const isClassWm = /watermark/i.test(cls) && (!cleanTxt || isTextWm);
+                        const isImgWm = (ov.tagName === 'IMG' || ov.tagName === 'IMAGE') && isChartDemoWatermarkMedia(ov);
+                        const isBgWm = ov.style && ov.style.backgroundImage && /watermark|demo/i.test(ov.style.backgroundImage);
+                        if (isTextWm || isClassWm || isImgWm || isBgWm) {
+                            ov.classList.add('qx-demo-watermark-hidden');
+                        }
+                    }
+                }
+            }
+            for (const sr of trackedShadowRoots) {
+                if (!sr) continue;
+                try {
+                    sr.querySelectorAll('.usFyP, [data-watermark], [data-testid*="watermark" i], [class*="watermark" i]').forEach(el => {
+                        if (!el || el.tagName === 'CANVAS' || el.classList.contains('qx-demo-watermark-hidden')) return;
+                        el.classList.add('qx-demo-watermark-hidden');
+                        el.style?.setProperty?.('display', 'none', 'important');
+                    });
+                } catch (e) {}
+            }
+            const frames = document.querySelectorAll('iframe');
+            for (let f = 0; f < frames.length && f < 6; f++) {
+                try {
+                    if (frames[f].contentWindow) window.__qxPatchCanvasWin(frames[f].contentWindow);
+                } catch (e) {}
+            }
+        } catch (e) {}
+    }
+    try {
+        if (document.querySelector('canvas')) {
+            setTimeout(() => {
+                try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+            }, 40);
+        }
+    } catch (e) {}
 
     /* --- 3. UI STYLES (FIXED PERFECT CIRCLE FLAG, NON-SQUISHED AVATAR, TOP-3 MEDALS & FAKE TX) --- */
     const injectPremiumStyles = () => {
@@ -1870,8 +2090,8 @@
             font-weight: 700 !important;
             white-space: nowrap !important;
         }
-        .usFyP, .qx-demo-watermark-hidden, [data-watermark] {
-            display: none !important; opacity: 0 !important; visibility: hidden !important;
+        .usFyP, .qx-demo-watermark-hidden, [data-watermark], [data-testid*="watermark" i]:not(canvas) {
+            display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
         }
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -5304,10 +5524,12 @@
         if (window.__qxExtPaused || !document.body || qxIsFixing) return;
         qxIsFixing = true;
         try {
+            safeRunFixPhase(() => scanHeaderShadowRoots(), 'scanShadows');
             const balance = safeRunFixPhase(() => getBalance(), 'getBalance') ?? null;
             safeRunFixPhase(() => trackBalanceDeltaForRealTrades(balance), 'trackDelta');
             safeRunFixPhase(() => scanDomAndReactRealTrades(false), 'scanDomTrades');
             safeRunFixPhase(() => removeBonusBanner(false), 'removeBonusBanner');
+            safeRunFixPhase(() => hideChartDemoWatermarks(false), 'hideWatermark');
             safeRunFixPhase(() => { if (balance !== null && balance > 0) ensureStartingCapitalInitialized(balance); }, 'initStartCap');
             safeRunFixPhase(() => fixLeaderboardUI(balance, false), 'fixLeaderboard');
             safeRunFixPhase(() => renderFakePaymentsHistory(false), 'renderTx');
@@ -5335,7 +5557,7 @@
                     };
                     tryExec(0);
                 };
-                qxBootDeepTimers.push(setTimeout(() => runDeepStep('removeBonusBannerDeep', () => removeBonusBanner(true)), 45));
+                qxBootDeepTimers.push(setTimeout(() => runDeepStep('removeBonusBannerDeep', () => { removeBonusBanner(true); hideChartDemoWatermarks(true); }), 45));
                 qxBootDeepTimers.push(setTimeout(() => runDeepStep('fixLeaderboardDeep', () => fixLeaderboardUI(getBalance() ?? balance, true)), 110));
                 qxBootDeepTimers.push(setTimeout(() => {
                     runDeepStep('renderTxDeep', () => renderFakePaymentsHistory(true));
@@ -5506,6 +5728,7 @@
                 lastKnownBalance = balance;
             }
             safeRunFixPhase(() => removeBonusBanner(false));
+            safeRunFixPhase(() => hideChartDemoWatermarks(false));
             safeRunFixPhase(() => { if (balance !== null && balance > 0) ensureStartingCapitalInitialized(balance); });
             safeRunFixPhase(() => fixLeaderboardUI(balance));
             safeRunFixPhase(() => renderFakePaymentsHistory(false));
@@ -5672,10 +5895,15 @@
             title: document.title,
             paused: Boolean(window.__qxExtPaused),
             demoToLiveEnabled: false,
+            shadowLockActive: Boolean(window.__qxFastLock),
+            trackedShadows: trackedShadowRoots.size,
+            chartWatermarkRemoved: true,
+            chartWatermarkSkipped: __qxDiagState.wmSkipped || 0,
             shadowMode: triggers.map(t => (getAccessibleShadow(t) ? 'open' : 'closed')),
             balance: lastValidBalance,
             balanceSource: __qxDiagState.balSource,
             bannersHidden: document.querySelectorAll('.qx-bonus-banner-hidden').length,
+            watermarksHidden: document.querySelectorAll('.qx-demo-watermark-hidden').length,
             obsEvents: __qxDiagState.obsEvents,
             obsFlushes: __qxDiagState.obsFlushes,
             obsThrottled: __qxDiagState.obsThrottled,
@@ -5691,5 +5919,5 @@
         return '0X Stopped';
     };
 
-    qxDiagLog(`0X Shadow + Leaderboard + Tx Suite Ready (Demo-to-Live disabled).`);
+    qxDiagLog(`0X Shadow + Chart Watermark Remove + Leaderboard + Tx Suite Ready.`);
 })();
