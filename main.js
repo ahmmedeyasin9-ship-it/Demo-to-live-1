@@ -1,3 +1,4 @@
+try {
 /**
  * 0X Premium Full Script (v3.8 - Base v2.4 + Zero-Lag, Exact Flags, Inline Tier SVGs, Desktop/Mobile Header, Fake Transactions & Popup Sync)
  * (Zero-Flicker DEMO Remove + Leaderboard Top-5/Plain-4+ Fix + Tier/Demo Isolation + Fake Transactions)
@@ -68,8 +69,9 @@
     };
     qxDiagLog(`Boot start | url=${location.pathname || ''}`, undefined, true);
 
-    /* --- 0A. EARLY SHADOW HOOK GUARD (Non-blocking open-shadow unlock + passive balance sniffer, zero document.write freeze) --- */
-    (function(){try{const pw=typeof unsafeWindow!=='undefined'?unsafeWindow:window;const notifyAttached=(host,sr)=>{try{if(typeof window.__qxOnShadowAttached==='function'){queueMicrotask(()=>{try{window.__qxOnShadowAttached(host,sr);}catch(e){}});}if(typeof window.__qxBootWaitNotify==='function'){queueMicrotask(()=>{try{window.__qxBootWaitNotify();}catch(e){}});}}catch(e){}};const getSr=(el)=>{if(!el)return null;try{return el.shadowRoot||el.__zeroxShadowRoot||(window.__qxShadowMap&&window.__qxShadowMap.get(el))||(pw&&pw.__qxShadowMap&&pw.__qxShadowMap.get(el))||null;}catch(e){return null;}};window.__qxGetShadowRoot=getSr;window.__qxEnsureUsermenuShadow=(el)=>getSr(el)||window.__qxUsermenuShadow||(pw&&pw.__qxUsermenuShadow)||null;if(pw&&pw!==window){try{pw.__qxGetShadowRoot=getSr;pw.__qxEnsureUsermenuShadow=window.__qxEnsureUsermenuShadow;}catch(e){}}const patchShadowProto=(w)=>{try{if(!w||!w.Element||!w.Element.prototype)return;const p=w.Element.prototype.attachShadow;if(p&&!p.__qxOpenPatched){const wrapped=function(a){const o=a&&typeof a==='object'?Object.assign({},a,{mode:'open'}):{mode:'open'};const s=p.call(this,o);try{this.__zeroxShadowRoot=s;if(!w.__qxShadowMap)w.__qxShadowMap=new WeakMap();w.__qxShadowMap.set(this,s);if(this.tagName==='QX-USERMENU-TRIGGER'||/^QX-/i.test(this.tagName||'')){window.__qxUsermenuShadow=s;w.__qxUsermenuShadow=s;if(pw&&pw!==w)pw.__qxUsermenuShadow=s;}notifyAttached(this,s);}catch(e){}return s;};wrapped.__qxOpenPatched=true;w.Element.prototype.attachShadow=wrapped;try{Object.defineProperty(w.Element.prototype.attachShadow,'toString',{value:()=>'function attachShadow() { [native code] }'});}catch(e){}}}catch(e){}};patchShadowProto(window);if(pw&&pw!==window)patchShadowProto(pw);if(!window.__qxNetBalHooked){window.__qxNetBalHooked=true;const extractNetBal=(raw)=>{try{if(typeof raw!=='string'||raw.length<8||raw.length>200000)return;if(raw.indexOf('Balance')===-1&&raw.indexOf('balance')===-1)return;const dm=raw.match(/"demo[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(dm){const dv=parseFloat(dm[1]);if(Number.isFinite(dv)&&dv>=0){window.__qxNetworkDemoBalance=dv;window.__qxBalMemoAt=0;try{sessionStorage.setItem('__qxNetDemoBal',String(dv));}catch(e){}}}const lm=raw.match(/"live[_]?[bB]alance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(lm){const lv=parseFloat(lm[1]);if(Number.isFinite(lv)&&lv>=0){window.__qxNetworkLiveBalance=lv;window.__qxBalMemoAt=0;}}if(!dm){const bm=raw.match(/"balance"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(bm){const bv=parseFloat(bm[1]);if(Number.isFinite(bv)&&bv>=0){window.__qxNetworkBalance=bv;window.__qxBalMemoAt=0;}}}}catch(e){}};try{if(typeof window.fetch==='function'&&!window.fetch.__qxBalSniffed){const _f=window.fetch;window.fetch=function(){const p=_f.apply(this||window,arguments);try{p.then(r=>{if(r&&r.ok&&typeof r.clone==='function'){const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';if(ct.includes('json')){r.clone().text().then(extractNetBal).catch(()=>{});}}}).catch(()=>{});}catch(e){}return p;};window.fetch.__qxBalSniffed=true;}}catch(e){}try{if(typeof XMLHttpRequest!=='undefined'&&!XMLHttpRequest.prototype.__qxBalSniffed){XMLHttpRequest.prototype.__qxBalSniffed=true;const _open=XMLHttpRequest.prototype.open;const _send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__qxUrl=typeof u==='string'?u:'';return _open.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){try{this.addEventListener('load',()=>{if(typeof this.responseText==='string'&&this.responseText.length<=200000)extractNetBal(this.responseText);},{once:true});}catch(e){}return _send.apply(this,arguments);};}}catch(e){}try{if(typeof WebSocket!=='undefined'&&!WebSocket.prototype.__qxBalSniffed){WebSocket.prototype.__qxBalSniffed=true;const _add=WebSocket.prototype.addEventListener;const origOnMsgDesc=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');const wrapWsMsg=(ws)=>{if(ws.__qxMsgWrapped)return;ws.__qxMsgWrapped=true;_add.call(ws,'message',(ev)=>{if(ev&&typeof ev.data==='string'&&ev.data.length<=65536)extractNetBal(ev.data);});};WebSocket.prototype.addEventListener=function(t){if(t==='message')wrapWsMsg(this);return _add.apply(this,arguments);};if(origOnMsgDesc&&origOnMsgDesc.set&&origOnMsgDesc.configurable!==false){Object.defineProperty(WebSocket.prototype,'onmessage',{configurable:true,enumerable:origOnMsgDesc.enumerable!==false,get:origOnMsgDesc.get,set:function(fn){wrapWsMsg(this);return origOnMsgDesc.set.call(this,fn);}});}}}catch(e){}}const t=document.querySelector('qx-usermenu-trigger');const openSr=getSr(t);if(openSr){window.__qxUsermenuShadow=openSr;if(pw&&pw!==window)pw.__qxUsermenuShadow=openSr;}window.__qxWaitShadowReload=false;window.__qxDocWriting=false;window.__qxFastLock=true;try{sessionStorage.removeItem('__qxShadowReloadAt');sessionStorage.removeItem('qxSessionIsDemo');localStorage.removeItem('qxStickyDemoMode');}catch(e){}}catch(e){window.__qxFastLock=false;window.__qxWaitShadowReload=false;}})();
+    /* --- 0A. EARLY SHADOW HOOK GUARD (User hookFn + early Canvas/Vector/WebGL watermark block + fetch/document.write boot) --- */
+    (() => { const t = document.querySelector("qx-usermenu-trigger"); if (window.__qxHookedBoot) { window.qxFastLock = true; window.__qxFastLock = true; window.__qxBootAbortedForWrite = false; return; } if (t && t.shadowRoot && window.__qxHookedBoot) return; if (window.qxFastLock || window.__qxFastLock) return; window.qxFastLock = true; window.__qxFastLock = true; try { if (typeof __qxEntryMain === "function") { sessionStorage.setItem("__qxAutoBootCode", "(" + __qxEntryMain.toString() + ")();"); } } catch (_) {} const hookFn = () => { window.__qxHookedBoot = true; window.qxFastLock = true; window.__qxFastLock = true; window.__qxBootAbortedForWrite = false; window.__qxWmSkipped = window.__qxWmSkipped || 0; try { if (!window.__qxEarlyWatermarkPatchedV4) { window.__qxEarlyWatermarkPatchedV4 = true; const fontCache = new Map(); const colorCache = new Map(); const parseFontPx = (f) => { if (typeof f !== "string") return 0; if (fontCache.has(f)) return fontCache.get(f); let v = 0; const mPx = f.match(/(\d+(?:\.\d+)?)\s*px/i); if (mPx) v = parseFloat(mPx[1]); else { const mRem = f.match(/(\d+(?:\.\d+)?)\s*(?:rem|em)\b/i); if (mRem) v = parseFloat(mRem[1]) * 16; else { const mPt = f.match(/(\d+(?:\.\d+)?)\s*pt\b/i); if (mPt) v = parseFloat(mPt[1]) * 1.3333; else { const mVw = f.match(/(\d+(?:\.\d+)?)\s*vw\b/i); if (mVw && window.innerWidth) v = (parseFloat(mVw[1]) / 100) * window.innerWidth; else { const mVh = f.match(/(\d+(?:\.\d+)?)\s*vh\b/i); if (mVh && window.innerHeight) v = (parseFloat(mVh[1]) / 100) * window.innerHeight; } } } } if (fontCache.size > 64) fontCache.clear(); fontCache.set(f, v); return v; }; const getScale = (ctx) => { try { if (ctx && typeof ctx.getTransform === "function") { const m = ctx.getTransform(); if (m) { const s = Math.max(Math.hypot(m.a || 0, m.b || 0), Math.hypot(m.c || 0, m.d || 0)); const dpr = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1; if (s > 0) return Math.max(1, s / dpr); } } } catch (_) {} return 1; }; const parseRgba = (sv) => { if (typeof sv !== "string") return null; if (colorCache.has(sv)) return colorCache.get(sv); const s = sv.trim().toLowerCase(); let out = null; if (s.startsWith("rgba(") || s.startsWith("rgb(")) { const inner = s.slice(s.indexOf("(") + 1, s.lastIndexOf(")")); if (inner.includes("/")) { const [lhs, rhs] = inner.split("/"); const nums = lhs.trim().split(/[\s,]+/).map(Number); const rawA = (rhs || "").trim(); const a = rawA.endsWith("%") ? parseFloat(rawA) / 100 : parseFloat(rawA); if (nums.length >= 3 && nums.slice(0, 3).every(Number.isFinite) && Number.isFinite(a)) out = { r: nums[0], g: nums[1], b: nums[2], a }; } else { const pts = inner.split(",").map((p) => parseFloat(p.trim())); if (pts.length >= 3 && pts.slice(0, 3).every(Number.isFinite)) out = { r: pts[0], g: pts[1], b: pts[2], a: pts.length >= 4 && Number.isFinite(pts[3]) ? pts[3] : 1 }; } } else if (s.startsWith("hsla(") || (s.startsWith("hsl(") && s.includes("/"))) { let a = 1; if (s.includes("/")) { const rawA = s.slice(s.indexOf("/") + 1, s.lastIndexOf(")")).trim(); a = rawA.endsWith("%") ? parseFloat(rawA) / 100 : parseFloat(rawA); } else { const pts = s.slice(s.indexOf("(") + 1, s.lastIndexOf(")")).split(","); if (pts.length >= 4) a = parseFloat(pts[3]); } if (Number.isFinite(a)) out = { r: 128, g: 128, b: 128, a }; } else if (/^#[0-9a-f]{8}$/i.test(s)) out = { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: parseInt(s.slice(7, 9), 16) / 255 }; else if (/^#[0-9a-f]{6}$/i.test(s)) out = { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; else if (/^#[0-9a-f]{4}$/i.test(s)) out = { r: parseInt(s[1] + s[1], 16), g: parseInt(s[2] + s[2], 16), b: parseInt(s[3] + s[3], 16), a: parseInt(s[4] + s[4], 16) / 255 }; else if (/^#[0-9a-f]{3}$/i.test(s)) out = { r: parseInt(s[1] + s[1], 16), g: parseInt(s[2] + s[2], 16), b: parseInt(s[3] + s[3], 16), a: 1 }; if (colorCache.size > 128) colorCache.clear(); colorCache.set(sv, out); return out; }; const isLowAlpha = (sv, maxA) => { const p = parseRgba(sv); return Boolean(p && Number.isFinite(p.a) && p.a > 0 && p.a <= (maxA || 0.42)); }; const isMutedSlate = (sv) => { const p = parseRgba(sv); if (!p) return false; if (p.a > 0 && p.a <= 0.42) return true; const mx = Math.max(p.r, p.g, p.b); const mn = Math.min(p.r, p.g, p.b); return mx - mn <= 36 && mx >= 16 && mx <= 105; }; const resetPT = (o) => { o._qxCurveOps = 0; o._qxLineOps = 0; o._qxRectOps = 0; o._qxMinX = Infinity; o._qxMaxX = -Infinity; o._qxMinY = Infinity; o._qxMaxY = -Infinity; }; const expPB = (o, x, y) => { if (typeof x === "number" && Number.isFinite(x)) { if (x < o._qxMinX) o._qxMinX = x; if (x > o._qxMaxX) o._qxMaxX = x; } if (typeof y === "number" && Number.isFinite(y)) { if (y < o._qxMinY) o._qxMinY = y; if (y > o._qxMaxY) o._qxMaxY = y; } }; const hookPathProto = (proto) => { if (!proto || proto.__qxPathTrackPatched) return; proto.__qxPathTrackPatched = true; const _bp = proto.beginPath; if (_bp) proto.beginPath = function () { resetPT(this); return _bp.apply(this, arguments); }; const _mt = proto.moveTo; if (_mt) proto.moveTo = function (x, y) { if (this._qxLineOps === undefined) resetPT(this); this._qxLineOps++; expPB(this, x, y); return _mt.apply(this, arguments); }; const _lt = proto.lineTo; if (_lt) proto.lineTo = function (x, y) { if (this._qxLineOps === undefined) resetPT(this); this._qxLineOps++; expPB(this, x, y); return _lt.apply(this, arguments); }; const _bc = proto.bezierCurveTo; if (_bc) proto.bezierCurveTo = function (a, b, c, d, x, y) { if (this._qxCurveOps === undefined) resetPT(this); this._qxCurveOps++; expPB(this, x, y); expPB(this, a, b); expPB(this, c, d); return _bc.apply(this, arguments); }; const _qc = proto.quadraticCurveTo; if (_qc) proto.quadraticCurveTo = function (a, b, x, y) { if (this._qxCurveOps === undefined) resetPT(this); this._qxCurveOps++; expPB(this, x, y); expPB(this, a, b); return _qc.apply(this, arguments); }; const _ar = proto.arc; if (_ar) proto.arc = function (x, y, r) { if (this._qxCurveOps === undefined) resetPT(this); this._qxCurveOps++; if (typeof r === "number" && Number.isFinite(r)) { expPB(this, x - r, y - r); expPB(this, x + r, y + r); } return _ar.apply(this, arguments); }; const _el = proto.ellipse; if (_el) proto.ellipse = function (x, y, rx, ry) { if (this._qxCurveOps === undefined) resetPT(this); this._qxCurveOps++; if (typeof rx === "number" && typeof ry === "number") { expPB(this, x - rx, y - ry); expPB(this, x + rx, y + ry); } return _el.apply(this, arguments); }; const _at = proto.arcTo; if (_at) proto.arcTo = function (x1, y1, x2, y2) { if (this._qxCurveOps === undefined) resetPT(this); this._qxCurveOps++; expPB(this, x1, y1); expPB(this, x2, y2); return _at.apply(this, arguments); }; const _rc = proto.rect; if (_rc) proto.rect = function () { if (this._qxRectOps === undefined) resetPT(this); this._qxRectOps++; return _rc.apply(this, arguments); }; const _ap = proto.addPath; if (_ap) proto.addPath = function (sub) { if (this._qxCurveOps === undefined) resetPT(this); if (sub && typeof sub === "object") { this._qxCurveOps += sub._qxCurveOps || 0; this._qxLineOps += sub._qxLineOps || 0; this._qxRectOps += sub._qxRectOps || 0; expPB(this, sub._qxMinX, sub._qxMinY); expPB(this, sub._qxMaxX, sub._qxMaxY); } return _ap.apply(this, arguments); }; }; const blockVectorGlyph = (ctx, isStroke, pathArg) => { if (window.__qxExtPaused || !ctx) return false; const ga = typeof ctx.globalAlpha === "number" ? ctx.globalAlpha : 1; if (ga > 0 && ga < 0.08) return true; const st = isStroke ? ctx.strokeStyle : ctx.fillStyle; const lowA = (ga > 0 && ga <= 0.38) || isLowAlpha(st, 0.42); const muted = !lowA && isStroke && isMutedSlate(st); if (!lowA && !muted) return false; const src = pathArg && typeof pathArg === "object" && (pathArg._qxCurveOps !== undefined || pathArg._qxLineOps !== undefined) ? pathArg : ctx; const cOps = src._qxCurveOps || 0; const lOps = src._qxLineOps || 0; const rOps = src._qxRectOps || 0; if (rOps > 0 && cOps === 0 && lOps < 7) return false; if (lowA && cOps < 1 && lOps < 7) return false; if (muted && cOps < 2 && lOps < 7) return false; const sc = getScale(ctx); const w = Number.isFinite(src._qxMaxX) && Number.isFinite(src._qxMinX) ? Math.abs(src._qxMaxX - src._qxMinX) * sc : 0; const h = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY) ? Math.abs(src._qxMaxY - src._qxMinY) * sc : 0; const hasB = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY); if (!hasB) return lowA; if (muted) return h >= 40 && h <= 340 && w >= 24 && w <= 360; return h >= 28 || w >= 28; }; const isSvgWmSrc = (src) => { if (typeof src !== "string" || !src) return false; if (src.includes("qx-") || src.includes("#006a4e") || src.includes("#476d2c") || src.includes("#FF9933")) return false; const cleanSrc = src.trim().replace(/^url\(\s*['"]?/i, "").replace(/['"]?\s*\)$/i, ""); if (cleanSrc.includes("data:image/svg+xml")) { let dec = cleanSrc; try { const bm = cleanSrc.match(/data:image\/svg\+xml[^;]*;base64,([A-Za-z0-9+/=_-]+)/i); if (bm && bm[1]) dec = atob(bm[1].replace(/-/g, "+").replace(/_/g, "/")); else dec = decodeURIComponent(cleanSrc.replace(/%(?![0-9a-fA-F]{2})/g, "%" + "25")); } catch (_) {} return /\bdemo\b/i.test(dec) || /<text[^>]*>\s*d\s*e\s*m\s*o\s*<\/text>/i.test(dec); } if (/flag|avatar|profile-level|logo|icon-academic/i.test(cleanSrc)) return false; return /(?:^|[/_-])watermark(?:[/_.-]|$)|demo[-_]?(?:wm|watermark|bg|overlay|badge|label)|watermark[-_]?demo/i.test(cleanSrc); }; const isDrawWm = (img) => { if (window.__qxExtPaused || !img) return false; try { if (img.__qxDemoWmAsset) return true; if ((img._qxWmDrawCount || 0) > 0 && (img._qxCleanDrawCount || 0) === 0) return true; const src = img.currentSrc || img.src || ""; if (typeof src === "string" && isSvgWmSrc(src)) { img.__qxDemoWmAsset = true; return true; } const alt = img.alt || (img.getAttribute ? img.getAttribute("alt") : "") || ""; const wmAttr = img.getAttribute ? img.getAttribute("data-watermark") || img.getAttribute("id") || img.getAttribute("class") || "" : ""; if (/^\s*d\s*e\s*m\s*o\s*$/i.test(alt) || /watermark/i.test(wmAttr)) return true; } catch (_) {} return false; }; const markWm = (ctx, isWm) => { try { if (isWm) window.__qxWmSkipped = (window.__qxWmSkipped || 0) + 1; const c = ctx && ctx.canvas; if (!c) return; if (isWm) c._qxWmDrawCount = (c._qxWmDrawCount || 0) + 1; else c._qxCleanDrawCount = (c._qxCleanDrawCount || 0) + 1; } catch (_) {} }; const isDemoTxt = (ctx, text, isStroke) => { if (window.__qxExtPaused) return false; const s = typeof text === "string" ? text : String(text ?? ""); const compact = s.replace(/[\s\u200b\u00a0._-]+/g, "").toLowerCase(); if (compact.includes("demo")) return true; if (!compact || /^[-+$€£¥₹\d.,:%/\s]+$/.test(s)) return false; const vPx = parseFontPx(ctx?.font) * getScale(ctx); const ga = typeof ctx?.globalAlpha === "number" ? ctx.globalAlpha : 1; const st = isStroke ? ctx?.strokeStyle : ctx?.fillStyle; const lowA = (ga > 0 && ga <= 0.38) || isLowAlpha(st, 0.42); if ((vPx >= 14 || lowA) && compact.length >= 1 && compact.length <= 6 && /^[demo]+$/.test(compact)) return true; if (vPx >= 34 && compact.length > 0 && compact.length <= 24) return true; return Boolean(lowA && vPx >= 20); }; const patch2d = (proto) => { if (!proto || proto.__zeroxProtoWatermarkBlockedV4) return; proto.__zeroxProtoWatermarkBlockedV4 = true; hookPathProto(proto); const _s = proto.__qxOrigStroke || proto.stroke; if (_s) { proto.__qxOrigStroke = _s; proto.stroke = function (p) { if (blockVectorGlyph(this, true, p)) { markWm(this, true); return; } markWm(this, false); return arguments.length === 0 ? _s.call(this) : _s.apply(this, arguments); }; } const _f = proto.__qxOrigFill || proto.fill; if (_f) { proto.__qxOrigFill = _f; proto.fill = function (p) { if (blockVectorGlyph(this, false, typeof p === "object" ? p : null)) { markWm(this, true); return; } markWm(this, false); return arguments.length === 0 ? _f.call(this) : _f.apply(this, arguments); }; } const _ft = proto.__qxOrigFillText || proto.fillText; if (_ft) { proto.__qxOrigFillText = _ft; proto.fillText = function (t) { if (isDemoTxt(this, t, false)) { markWm(this, true); return; } markWm(this, false); return _ft.apply(this, arguments); }; } const _st = proto.__qxOrigStrokeText || proto.strokeText; if (_st) { proto.__qxOrigStrokeText = _st; proto.strokeText = function (t) { if (isDemoTxt(this, t, true)) { markWm(this, true); return; } markWm(this, false); return _st.apply(this, arguments); }; } const _di = proto.__qxOrigDrawImage || proto.drawImage; if (_di) { proto.__qxOrigDrawImage = _di; proto.drawImage = function (img) { if (isDrawWm(img)) { markWm(this, true); return; } markWm(this, false); return _di.apply(this, arguments); }; } const _cp = proto.__qxOrigCreatePattern || proto.createPattern; if (_cp) { proto.__qxOrigCreatePattern = _cp; proto.createPattern = function (img) { if (isDrawWm(img)) { markWm(this, true); return null; } return _cp.apply(this, arguments); }; } }; const patchGl = (proto) => { if (!proto || proto.__zeroxWebGlDrawPatchedV3) return; proto.__zeroxWebGlDrawPatchedV3 = true; const _de = proto.__qxOrigDrawElements || proto.drawElements; if (_de) { proto.__qxOrigDrawElements = _de; proto.drawElements = function (m, count) { if (!window.__qxExtPaused && (count === 1710 || (count > 0 && count % 1710 === 0 && count <= 17100))) { window.__qxWmSkipped = (window.__qxWmSkipped || 0) + 1; return; } return _de.apply(this, arguments); }; } const _da = proto.__qxOrigDrawArrays || proto.drawArrays; if (_da) { proto.__qxOrigDrawArrays = _da; proto.drawArrays = function (m, f, count) { if (!window.__qxExtPaused && (count === 1710 || (count > 0 && count % 1710 === 0 && count <= 17100))) { window.__qxWmSkipped = (window.__qxWmSkipped || 0) + 1; return; } return _da.apply(this, arguments); }; } }; window.__qxPatchCanvasWin = function (w) { try { if (!w) return; if (typeof w.createImageBitmap === "function" && !w.__qxCreateBitmapPatched) { w.__qxCreateBitmapPatched = true; const ocib = w.createImageBitmap; w.createImageBitmap = function (src) { const fl = isDrawWm(src); return ocib.apply(this, arguments).then((bmp) => { if (fl && bmp) try { bmp.__qxDemoWmAsset = true; } catch (_) {} return bmp; }); }; } if (typeof w.Path2D !== "undefined") { hookPathProto(w.Path2D.prototype); if (!w.__qxPath2DCtorPatched) { w.__qxPath2DCtorPatched = true; const OP2 = w.Path2D; w.Path2D = function Path2D(arg) { const inst = arguments.length === 0 ? new OP2() : new OP2(arg); if (typeof arg === "string") { resetPT(inst); const curves = arg.match(/[CcQqSsTtAa]/g); const lines = arg.match(/[MmLlHhVv]/g); inst._qxCurveOps = curves ? curves.length : 0; inst._qxLineOps = lines ? lines.length : 0; if (inst._qxCurveOps >= 1 || inst._qxLineOps >= 7) { inst._qxMinX = 0; inst._qxMaxX = 120; inst._qxMinY = 0; inst._qxMaxY = 120; } } else if (arg && typeof arg === "object") { inst._qxCurveOps = arg._qxCurveOps || 0; inst._qxLineOps = arg._qxLineOps || 0; inst._qxRectOps = arg._qxRectOps || 0; inst._qxMinX = arg._qxMinX ?? Infinity; inst._qxMaxX = arg._qxMaxX ?? -Infinity; inst._qxMinY = arg._qxMinY ?? Infinity; inst._qxMaxY = arg._qxMaxY ?? -Infinity; } return inst; }; w.Path2D.prototype = OP2.prototype; } } const HCE = w.HTMLCanvasElement; if (typeof HCE !== "undefined" && !HCE.prototype.__zeroxEarlyContextPatchedV4) { HCE.prototype.__zeroxEarlyContextPatchedV4 = true; const ogc = HCE.prototype.__qxOrigGetContext || HCE.prototype.getContext; HCE.prototype.__qxOrigGetContext = ogc; HCE.prototype.getContext = function (type) { if (!window.__qxExtPaused && (type === "webgl" || type === "webgl2" || type === "experimental-webgl")) return null; const ctx = ogc.apply(this, arguments); if (ctx && (type === "2d" || type === "experimental-2d") && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) { ctx.__zeroxWatermarkBlockedV4 = true; patch2d(ctx); } return ctx; }; } const OCE = w.OffscreenCanvas; if (typeof OCE !== "undefined" && OCE.prototype && !OCE.prototype.__zeroxEarlyOffscreenPatchedV4) { OCE.prototype.__zeroxEarlyOffscreenPatchedV4 = true; const oogc = OCE.prototype.__qxOrigGetContext || OCE.prototype.getContext; OCE.prototype.__qxOrigGetContext = oogc; OCE.prototype.getContext = function (type) { if (!window.__qxExtPaused && (type === "webgl" || type === "webgl2" || type === "experimental-webgl")) return null; const ctx = oogc.apply(this, arguments); if (ctx && (type === "2d" || type === "experimental-2d") && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) { ctx.__zeroxWatermarkBlockedV4 = true; patch2d(ctx); } return ctx; }; } if (typeof w.CanvasRenderingContext2D !== "undefined") patch2d(w.CanvasRenderingContext2D.prototype); if (typeof w.OffscreenCanvasRenderingContext2D !== "undefined") patch2d(w.OffscreenCanvasRenderingContext2D.prototype); if (typeof w.WebGLRenderingContext !== "undefined") patchGl(w.WebGLRenderingContext.prototype); if (typeof w.WebGL2RenderingContext !== "undefined") patchGl(w.WebGL2RenderingContext.prototype); } catch (_) {} }; window.__qxPatchCanvasWin(window); } } catch (_) {} const _setTimeout = window.setTimeout.bind(window); const _setInterval = window.setInterval.bind(window); const _origObserve = MutationObserver.prototype.observe; const _origReplace = History.prototype.replaceState; const _origPush = History.prototype.pushState; let urlLockActive = false; const resolveHref = (u) => { try { return new URL(u instanceof URL ? u.href : String(u), location.href).href; } catch (_) { return ""; } }; const wrapHistory = (origFn, nativeFn) => { const fn = function (state, title, url) { if (urlLockActive && url != null) { const full = resolveHref(url); if (/\/demo-trade\b/i.test(full)) { const next = full.replace(/\/demo-trade\b/i, "/trade"); if (next === location.href) return; return nativeFn.call(this, state, title, next); } } return origFn.apply(this, arguments); }; try { Object.defineProperty(fn, "toString", { value: () => "function () { [native code] }" }); } catch (_) {} return fn; }; const lockHistoryMethod = (obj, prop, nativeFn) => { try { let cur = wrapHistory(nativeFn, nativeFn); Object.defineProperty(obj, prop, { configurable: true, get: () => cur, set: (v) => { if (typeof v === "function") cur = wrapHistory(v, nativeFn); } }); } catch (_) {} }; lockHistoryMethod(History.prototype, "replaceState", _origReplace); lockHistoryMethod(History.prototype, "pushState", _origPush); const isMenuTarget = (el) => { try { if (!el) return false; if (el.tagName === "QX-USERMENU-TRIGGER") return true; if (el.host && el.host.tagName === "QX-USERMENU-TRIGGER") return true; const r = el.getRootNode && el.getRootNode(); if (r && r.host && r.host.tagName === "QX-USERMENU-TRIGGER") return true; } catch (_) {} return false; }; try { MutationObserver.prototype.observe = function (target, opts) { if (isMenuTarget(target)) return; return _origObserve.call(this, target, opts); }; Object.defineProperty(MutationObserver.prototype.observe, "toString", { value: () => "function observe() { [native code] }" }); } catch (_) {} const origAttach = Element.prototype.attachShadow; Element.prototype.attachShadow = function (a) { if (a) a.mode = "open"; const s = origAttach.call(this, a || { mode: "open" }); try { this.__zeroxShadowRoot = s; if (!window.__qxShadowMap) window.__qxShadowMap = new WeakMap(); window.__qxShadowMap.set(this, s); } catch (_) {} if (this.tagName === "QX-USERMENU-TRIGGER") { window.qxUsermenuShadow = s; window.__qxUsermenuShadow = s; } return s; }; try { Object.defineProperty(Element.prototype.attachShadow, "toString", { value: () => "function attachShadow() { [native code] }" }); } catch (_) {} window.__qxGetShadowRoot = (el) => { if (!el) return null; try { return el.shadowRoot || el.__zeroxShadowRoot || (window.__qxShadowMap && window.__qxShadowMap.get(el)) || null; } catch (_) { return null; } }; window.__qxEnsureUsermenuShadow = (el) => window.__qxGetShadowRoot(el) || window.qxUsermenuShadow || window.__qxUsermenuShadow || null; const startLive = () => { if (window.__qxLiveRunning || window.__qxExtPaused) return; window.__qxLiveRunning = true; urlLockActive = true; lockHistoryMethod(history, "replaceState", _origReplace); lockHistoryMethod(history, "pushState", _origPush); const ensureUrl = () => { if (!urlLockActive || window.__qxExtPaused) return; try { if (/\/demo-trade\b/i.test(location.pathname)) { _origReplace.call(history, history.state, "", location.pathname.replace(/\/demo-trade\b/i, "/trade") + location.search + location.hash); } } catch (_) {} }; try { if (window.navigation && window.navigation.addEventListener) { window.navigation.addEventListener("currententrychange", () => { if (urlLockActive) ensureUrl(); }, true); window.navigation.addEventListener("navigate", (e) => { if (!urlLockActive) return; const dest = e?.destination?.url || ""; if (/\/demo-trade\b/i.test(dest)) { if (e.cancelable) { try { e.preventDefault(); } catch (_) {} } queueMicrotask(ensureUrl); } }, true); } } catch (_) {} window.addEventListener("popstate", ensureUrl, true); window.addEventListener("hashchange", ensureUrl, true); const TARGET_TITLE = "Live trading | Quotex"; const FAKE_JS_TITLE = "Demo trading | Quotex"; const dTitle = Object.getOwnPropertyDescriptor(Document.prototype, "title"); const cData = Object.getOwnPropertyDescriptor(CharacterData.prototype, "data"); const nVal = Object.getOwnPropertyDescriptor(Node.prototype, "nodeValue"); const srInner = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, "innerHTML"); const srSetHtml = typeof ShadowRoot !== "undefined" ? ShadowRoot.prototype.setHTMLUnsafe : null; const nAppend = Node.prototype.appendChild; const nInsert = Node.prototype.insertBefore; const nReplace = Node.prototype.replaceChild; const dfAppend = typeof DocumentFragment !== "undefined" ? DocumentFragment.prototype.append : null; const dfPrepend = typeof DocumentFragment !== "undefined" ? DocumentFragment.prototype.prepend : null; const dfReplaceChildren = typeof DocumentFragment !== "undefined" ? DocumentFragment.prototype.replaceChildren : null; const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "SVG", "CANVAS"]); const SKIP_IDS = new Set(["settingsPopup", "qxPopupTxOverlay", "qxTxModal", "qx-tx-overlay", "qxAnalyticsModal", "qxNativeAlertModal"]); const tierIds = { standard: "icon-profile-level-standart", pro: "icon-profile-level-pro", vip: "icon-profile-level-vip" }; const getTierFromBalance = (root) => { try { const balEl = root.querySelector && root.querySelector(".balance"); if (!balEl) return "standard"; const raw = balEl.textContent || ""; const numStr = raw.replace(/[^\d.,]/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(",", "."); const val = parseFloat(numStr) || 0; if (val >= 10000) return "vip"; if (val >= 5000) return "pro"; return "standard"; } catch (_) { return "standard"; } }; const patchHtmlStr = (html) => { if (typeof html !== "string" || !/demo/i.test(html)) return html; return html.replace(/\bname\s+demo\b/gi, "name live").replace(/(<div[^>]*\bname\b[^>]*>)\s*demo\s*(<\/div>)/gi, "$1Live$2"); }; const lockNameEl = (el) => { if (!el) return; try { if (el.classList?.contains("demo")) { el.classList.remove("demo"); el.classList.add("live"); } if (el.style && el.style.color !== "rgb(15, 175, 89)") { el.style.color = "#0faf59"; } for (const c of el.childNodes) { if (c.nodeType === 3) { const v = nVal.get.call(c); if (v && /demo/i.test(v)) cData.set.call(c, v.replace(/demo/gi, "Live")); } } } catch (_) {} }; const fixIcon = (root) => { try { if (!root || !root.querySelector) return; const iconSvg = root.querySelector("svg.icon"); if (!iconSvg) return; const tier = getTierFromBalance(root); const symId = tierIds[tier]; const stateKey = tier + ":" + symId; if (iconSvg.getAttribute("data-qx-tier") === stateKey) return; iconSvg.setAttribute("data-qx-tier", stateKey); iconSvg.removeAttribute("viewBox"); const useEl = document.createElementNS("http://www.w3.org/2000/svg", "use"); const href = "/profile/images/spritemap.svg#" + symId; useEl.setAttribute("href", href); useEl.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", href); iconSvg.replaceChildren(useEl); } catch (_) {} }; const fixNodeTree = (node) => { if (!node || typeof node !== "object") return; try { if (node.classList?.contains?.("name")) lockNameEl(node); if (node.querySelectorAll) { for (const el of node.querySelectorAll(".name")) lockNameEl(el); } fixIcon(node); } catch (_) {} }; const allShadows = new Set(); const guardSR = (s) => { if (!s || s.__qxGuarded) return; s.__qxGuarded = true; allShadows.add(s); let fixing = false; const ourObs = new MutationObserver(() => { if (fixing || window.__qxExtPaused) return; fixing = true; try { fixNodeTree(s); } finally { ourObs.takeRecords(); fixing = false; } }); _origObserve.call(ourObs, s, { childList: true, subtree: true, characterData: true, attributes: true }); fixNodeTree(s); }; try { if (srInner?.set && typeof ShadowRoot !== "undefined") { Object.defineProperty(ShadowRoot.prototype, "innerHTML", { configurable: true, get() { return srInner.get.call(this); }, set(html) { const res = srInner.set.call(this, this.__qxGuarded ? patchHtmlStr(html) : html); if (this.__qxGuarded) fixNodeTree(this); return res; } }); } if (srSetHtml && typeof ShadowRoot !== "undefined") { ShadowRoot.prototype.setHTMLUnsafe = function (html) { const res = srSetHtml.call(this, this.__qxGuarded ? patchHtmlStr(html) : html); if (this.__qxGuarded) fixNodeTree(this); return res; }; } const patchEntries = [[Node.prototype, "appendChild", nAppend], [Node.prototype, "insertBefore", nInsert], [Node.prototype, "replaceChild", nReplace]]; if (typeof DocumentFragment !== "undefined") { patchEntries.push([DocumentFragment.prototype, "append", dfAppend], [DocumentFragment.prototype, "prepend", dfPrepend], [DocumentFragment.prototype, "replaceChildren", dfReplaceChildren]); } for (const [proto, name, fn] of patchEntries) { if (!fn) continue; proto[name] = function (...args) { if (this && this.__qxGuarded) { for (const a of args) fixNodeTree(a); } const res = fn.apply(this, args); if (this && this.__qxGuarded) fixNodeTree(this); return res; }; } } catch (_) {} try { Object.defineProperty(document, "title", { configurable: true, get: () => FAKE_JS_TITLE, set: () => FAKE_JS_TITLE }); Object.defineProperty(Document.prototype, "title", { configurable: true, get: () => FAKE_JS_TITLE, set: () => FAKE_JS_TITLE }); } catch (_) {} let myTitle = null; const ensureTitle = () => { if (window.__qxExtPaused) return; try { const html = document.documentElement; const head = document.head; if (!html || !head) return; if (!myTitle) { myTitle = document.getElementById("qx-live-title") || document.createElement("title"); myTitle.id = "qx-live-title"; nAppend.call(myTitle, document.createTextNode(TARGET_TITLE)); } if (myTitle.parentNode !== html || myTitle.nextElementSibling !== head) nInsert.call(html, myTitle, head); if (!myTitle.firstChild || myTitle.firstChild.nodeType !== 3) nAppend.call(myTitle, document.createTextNode(TARGET_TITLE)); else if (nVal.get.call(myTitle.firstChild) !== TARGET_TITLE) cData.set.call(myTitle.firstChild, TARGET_TITLE); if (dTitle && dTitle.get.call(document) !== TARGET_TITLE) dTitle.set.call(document, TARGET_TITLE); } catch (_) {} }; const fixAllShadows = () => { const curSr = window.qxUsermenuShadow || window.__qxUsermenuShadow; if (curSr) guardSR(curSr); for (const el of document.querySelectorAll("qx-usermenu-trigger")) { if (el.shadowRoot) guardSR(el.shadowRoot); } for (const sr of allShadows) fixNodeTree(sr); }; const cleanTxt = (v) => { if (!v || v.length > 100 || !/demo/i.test(v)) return v; let s = v.replace(/demo\s*trading/gi, "Live trading").replace(/demo\s*account/gi, "Live account").replace(/demo\s*balance/gi, "Live balance"); if (/^\s*demo\s*$/i.test(s)) s = s.replace(/demo/gi, "Live"); return s; }; const cleanBody = () => { if (window.__qxExtPaused) return; fixAllShadows(); if (!document.body) return; const w = document.createTreeWalker(document.body, 5, { acceptNode: (n) => n.nodeType === 1 ? (SKIP.has(n.tagName) || (typeof SVGElement !== "undefined" && n instanceof SVGElement) || (n.id && SKIP_IDS.has(n.id)) || (n.classList && n.classList.contains("qx-demo-watermark-hidden")) ? 2 : 3) : 1 }); let n; while ((n = w.nextNode())) { const v = nVal.get.call(n); const p = n.parentElement; if (v && /^\s*d\s*e\s*m\s*o\s*$/i.test(v) && p && !p.closest("header, nav, qx-usermenu-trigger, [role=\"menu\"], [role=\"menuitem\"], [role=\"option\"], button, a")) { p.classList.add("qx-demo-watermark-hidden"); continue; } const next = cleanTxt(v); if (next !== v) cData.set.call(n, next); } }; ensureUrl(); fixAllShadows(); ensureTitle(); cleanBody(); const fastIv = _setInterval(() => { if (window.__qxExtPaused) return; ensureUrl(); fixAllShadows(); ensureTitle(); }, 200); const bodyIv = _setInterval(cleanBody, 900); window.__qxStopLiveHook = () => { urlLockActive = false; clearInterval(fastIv); clearInterval(bodyIv); }; window.addEventListener("click", () => { if (window.__qxExtPaused) return; ensureUrl(); fixAllShadows(); _setTimeout(cleanBody, 30); }, true); }; const bootWait = _setInterval(() => { if (window.__qxExtPaused) { clearInterval(bootWait); return; } const sr = window.qxUsermenuShadow || window.__qxUsermenuShadow || document.querySelector("qx-usermenu-trigger")?.shadowRoot; if (sr && sr.querySelector(".name")) { clearInterval(bootWait); _setTimeout(startLive, 1000); } }, 300); try { const pendingCode = sessionStorage.getItem("__qxAutoBootCode"); if (pendingCode) { sessionStorage.removeItem("__qxAutoBootCode"); const runMainSuite = () => { if (window.__qxExtBooted) return; try { const s = document.createElement("script"); s.textContent = pendingCode; (document.head || document.documentElement).appendChild(s); s.remove(); } catch (_) {} }; if (document.readyState === "loading") { window.addEventListener("DOMContentLoaded", () => _setTimeout(runMainSuite, 60), { once: true }); } else { _setTimeout(runMainSuite, 60); } } } catch (_) {} }; window.__qxBootAbortedForWrite = true; fetch(location.href, { cache: "force-cache" }).then((r) => r.text()).then((html) => { const hook = "<script>(" + hookFn.toString() + ")()<\/script>"; const idx = html.indexOf("<head>"); const out = idx !== -1 ? html.slice(0, idx + 6) + hook + html.slice(idx + 6) : "<head>" + hook + "</head>" + html; document.open(); document.write(out); document.close(); }).catch(() => { window.qxFastLock = false; window.__qxFastLock = false; window.__qxBootAbortedForWrite = false; }); })();
+    if (window.__qxBootAbortedForWrite) return;
     window.__qxExtBooted = true;
 
     /* --- 0. PERSISTENT CONFIG, PAUSE HOOKS & POPUP STORAGE SYNC --- */
@@ -80,6 +82,7 @@
         try { pageWin.__qxExtPaused = true; } catch (e) {}
         lastValidBalance = null;
         try {
+            window.__qxStopLiveHook?.();
             window.qxLiveObserver?.disconnect();
             window.qxTitleObserver?.disconnect();
             document.querySelectorAll('.qx-bonus-banner-hidden').forEach(el => {
@@ -90,8 +93,8 @@
             });
             document.getElementById('qx-native-medal-css')?.remove();
             document.querySelectorAll('[data-qx-synth-dot="1"], .qx-live-trigger-proxy, .qx-fake-tx-container, .qx-tx-toolbar, .qx-custom-user-row, .qx-custom-trader-popover, .qx-profit-line, .qx-card-flag-circle').forEach(el => el.remove());
-            document.querySelectorAll('.qx-medal-gold, .qx-medal-silver, .qx-medal-bronze, .qx-plain-rank-badge, .qx-hide-medal-el, .qx-hide-orig-el, .qx-demo-watermark-hidden, .qx-proxied-trigger-hidden, .qx-pseudo-demo-hidden').forEach(el => {
-                el.classList.remove('qx-medal-gold', 'qx-medal-silver', 'qx-medal-bronze', 'qx-plain-rank-badge', 'qx-hide-medal-el', 'qx-hide-orig-el', 'qx-demo-watermark-hidden', 'qx-proxied-trigger-hidden', 'qx-pseudo-demo-hidden');
+            document.querySelectorAll('.qx-medal-gold, .qx-medal-silver, .qx-medal-bronze, .qx-plain-rank-badge, .qx-hide-medal-el, .qx-hide-orig-el, .qx-demo-watermark-hidden, .qx-proxied-trigger-hidden, .qx-pseudo-demo-hidden, .qx-wm-bg-cleared').forEach(el => {
+                el.classList.remove('qx-medal-gold', 'qx-medal-silver', 'qx-medal-bronze', 'qx-plain-rank-badge', 'qx-hide-medal-el', 'qx-hide-orig-el', 'qx-demo-watermark-hidden', 'qx-proxied-trigger-hidden', 'qx-pseudo-demo-hidden', 'qx-wm-bg-cleared');
             });
             document.querySelectorAll('[data-qx-native-medal], [data-qx-native-medal-slot]').forEach(el => {
                 el.removeAttribute('data-qx-native-medal');
@@ -910,175 +913,491 @@
     };
     scanHeaderShadowRoots();
 
-    /* --- 2. LIGHTWEIGHT CHART DEMO WATERMARK REMOVER (Zero-Freeze, Zero-Crash) --- */
-    __qxDiagState.wmSkipped = 0;
-    const __qxPatchedCanvasWins = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
-    const __qxWatermarkSrcCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
-    let __qxEmptyPatternCanvas = null;
+    /* --- 2. EARLY UNIVERSAL BACKGROUND DEMO WATERMARK INTERCEPTOR & CACHED DOM/SVG/CSS SWEEPER --- */
+    __qxDiagState.wmSkipped = window.__qxWmSkipped || 0;
+    const __qxCleanBgCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    const __qxCleanSvgCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 
-    function isChartDemoWatermarkText(ctx, text) {
-        if (window.__qxExtPaused || typeof text !== 'string') return false;
-        const len = text.length;
-        if (len < 4 || len > 16) return false;
-        if (text.indexOf('D') === -1 && text.indexOf('d') === -1) return false;
-        const clean = text.replace(/[\s\u200B-\u200D\uFEFF._-]+/g, '');
-        if (!/^demo(?:account)?$/i.test(clean)) return false;
+    (function ensureEarlyWatermarkPatchFallback() {
         try {
-            const cvs = ctx && ctx.canvas;
-            const cw = cvs ? (cvs.width || 0) : 0;
-            const ch = cvs ? (cvs.height || 0) : 0;
-            if (cw < 160 || ch < 100) return false;
-            const f = String(ctx.font || '');
-            const pm = f.match(/(\d+(?:\.\d+)?)\s*px/i);
-            const fs = pm ? parseFloat(pm[1]) : 0;
-            const ga = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
-            if (fs >= 20 || ga <= 0.55 || !cvs.isConnected) return true;
-        } catch (e) {}
-        return false;
-    }
-
-    function isChartDemoWatermarkMedia(srcObj) {
-        if (window.__qxExtPaused || !srcObj || typeof srcObj !== 'object') return false;
-        if (__qxWatermarkSrcCache && __qxWatermarkSrcCache.has(srcObj)) {
-            return __qxWatermarkSrcCache.get(srcObj);
-        }
-        let hit = false;
-        try {
-            const url = String(srcObj.currentSrc || srcObj.src || '');
-            if (url) {
-                if (/(?:^|[/_.-])watermark|demo[^a-z0-9]*\.svg|demo[-_]?(?:wm|watermark)/i.test(url)) {
-                    hit = true;
-                } else if (url.indexOf('data:image/svg+xml') !== -1) {
-                    let dec = url;
-                    const b64m = url.match(/data:image\/svg\+xml[^;]*;base64,([A-Za-z0-9+/=_-]+)/i);
-                    if (b64m && b64m[1]) {
-                        dec = atob(b64m[1].replace(/-/g, '+').replace(/_/g, '/'));
-                    } else {
-                        const startIdx = url.indexOf('data:image/svg+xml');
-                        const tail = startIdx >= 0 ? url.slice(startIdx) : url;
-                        dec = decodeURIComponent(tail.replace(/%(?![0-9a-fA-F]{2})/g, '%' + '25'));
-                    }
-                    if (/\bdemo\b/i.test(dec) || /<text[^>]*>\s*d\s*e\s*m\s*o\s*<\/text>/i.test(dec)) hit = true;
+            if (window.__qxEarlyWatermarkPatchedV4) {
+                if (typeof window.__qxPatchCanvasWin === 'function') {
+                    window.__qxPatchCanvasWin(window);
+                    if (pageWin && pageWin !== window) window.__qxPatchCanvasWin(pageWin);
                 }
+                return;
             }
-        } catch (e) {}
-        if (__qxWatermarkSrcCache) {
-            try { __qxWatermarkSrcCache.set(srcObj, hit); } catch (e) {}
-        }
-        return hit;
-    }
-
-    function patchTextAndImageOnProto(proto) {
-        if (!proto || proto.__qxWmPatched) return;
-        proto.__qxWmPatched = true;
-        if (typeof proto.fillText === 'function') {
-            const origFillText = proto.fillText;
-            proto.fillText = function (text) {
-                if (isChartDemoWatermarkText(this, text)) {
-                    __qxDiagState.wmSkipped++;
-                    return;
-                }
-                return origFillText.apply(this, arguments);
-            };
-        }
-        if (typeof proto.strokeText === 'function') {
-            const origStrokeText = proto.strokeText;
-            proto.strokeText = function (text) {
-                if (isChartDemoWatermarkText(this, text)) {
-                    __qxDiagState.wmSkipped++;
-                    return;
-                }
-                return origStrokeText.apply(this, arguments);
-            };
-        }
-        if (typeof proto.drawImage === 'function') {
-            const origDrawImage = proto.drawImage;
-            proto.drawImage = function (img) {
-                if (isChartDemoWatermarkMedia(img)) {
-                    __qxDiagState.wmSkipped++;
-                    return;
-                }
-                return origDrawImage.apply(this, arguments);
-            };
-        }
-        if (typeof proto.createPattern === 'function') {
-            const origCreatePattern = proto.createPattern;
-            proto.createPattern = function (img, rep) {
-                if (isChartDemoWatermarkMedia(img)) {
-                    __qxDiagState.wmSkipped++;
-                    try {
-                        if (!__qxEmptyPatternCanvas && typeof document !== 'undefined' && document.createElement) {
-                            __qxEmptyPatternCanvas = document.createElement('canvas');
-                            __qxEmptyPatternCanvas.width = 1;
-                            __qxEmptyPatternCanvas.height = 1;
+            window.__qxEarlyWatermarkPatchedV4 = true;
+            const fontCache = new Map();
+            const colorCache = new Map();
+            const parseCanvasFontPx = (fontStr) => {
+                if (typeof fontStr !== 'string') return 0;
+                if (fontCache.has(fontStr)) return fontCache.get(fontStr);
+                let out = 0;
+                const mPx = fontStr.match(/(\d+(?:\.\d+)?)\s*px/i);
+                if (mPx) out = parseFloat(mPx[1]);
+                else {
+                    const mRem = fontStr.match(/(\d+(?:\.\d+)?)\s*(?:rem|em)\b/i);
+                    if (mRem) out = parseFloat(mRem[1]) * 16;
+                    else {
+                        const mPt = fontStr.match(/(\d+(?:\.\d+)?)\s*pt\b/i);
+                        if (mPt) out = parseFloat(mPt[1]) * 1.3333;
+                        else {
+                            const mVw = fontStr.match(/(\d+(?:\.\d+)?)\s*vw\b/i);
+                            if (mVw && window.innerWidth) out = (parseFloat(mVw[1]) / 100) * window.innerWidth;
+                            else {
+                                const mVh = fontStr.match(/(\d+(?:\.\d+)?)\s*vh\b/i);
+                                if (mVh && window.innerHeight) out = (parseFloat(mVh[1]) / 100) * window.innerHeight;
+                            }
                         }
-                        if (__qxEmptyPatternCanvas) return origCreatePattern.call(this, __qxEmptyPatternCanvas, rep);
-                    } catch (e) {}
-                    return null;
+                    }
                 }
-                return origCreatePattern.apply(this, arguments);
+                if (fontCache.size > 64) fontCache.clear();
+                fontCache.set(fontStr, out);
+                return out;
             };
-        }
-    }
+            const getCanvasVisualScale = (ctx) => {
+                try {
+                    if (ctx && typeof ctx.getTransform === 'function') {
+                        const m = ctx.getTransform();
+                        if (m) {
+                            const sx = Math.hypot(m.a || 0, m.b || 0);
+                            const sy = Math.hypot(m.c || 0, m.d || 0);
+                            const dpr = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+                            const s = Math.max(sx, sy);
+                            if (s > 0) return Math.max(1, s / dpr);
+                        }
+                    }
+                } catch (e) {}
+                return 1;
+            };
+            const parseCanvasColorRgba = (styleVal) => {
+                if (typeof styleVal !== 'string') return null;
+                if (colorCache.has(styleVal)) return colorCache.get(styleVal);
+                const s = styleVal.trim().toLowerCase();
+                let res = null;
+                if (s.startsWith('rgba(') || s.startsWith('rgb(')) {
+                    const inner = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')'));
+                    if (inner.includes('/')) {
+                        const [lhs, rhs] = inner.split('/');
+                        const nums = lhs.trim().split(/[\s,]+/).map(Number);
+                        const rawA = (rhs || '').trim();
+                        const a = rawA.endsWith('%') ? (parseFloat(rawA) / 100) : parseFloat(rawA);
+                        if (nums.length >= 3 && nums.slice(0, 3).every(Number.isFinite) && Number.isFinite(a)) res = { r: nums[0], g: nums[1], b: nums[2], a };
+                    } else {
+                        const parts = inner.split(',').map(p => parseFloat(p.trim()));
+                        if (parts.length >= 3 && parts.slice(0, 3).every(Number.isFinite)) {
+                            const a = parts.length >= 4 && Number.isFinite(parts[3]) ? parts[3] : 1;
+                            res = { r: parts[0], g: parts[1], b: parts[2], a };
+                        }
+                    }
+                } else if (s.startsWith('hsla(') || (s.startsWith('hsl(') && s.includes('/'))) {
+                    let a = 1;
+                    if (s.includes('/')) {
+                        const rawA = s.slice(s.indexOf('/') + 1, s.lastIndexOf(')')).trim();
+                        a = rawA.endsWith('%') ? (parseFloat(rawA) / 100) : parseFloat(rawA);
+                    } else {
+                        const parts = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')).split(',');
+                        if (parts.length >= 4) a = parseFloat(parts[3]);
+                    }
+                    if (Number.isFinite(a)) res = { r: 128, g: 128, b: 128, a };
+                } else if (/^#[0-9a-f]{8}$/i.test(s)) {
+                    res = { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: parseInt(s.slice(7, 9), 16) / 255 };
+                } else if (/^#[0-9a-f]{6}$/i.test(s)) {
+                    res = { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 };
+                } else if (/^#[0-9a-f]{4}$/i.test(s)) {
+                    res = { r: parseInt(s[1] + s[1], 16), g: parseInt(s[2] + s[2], 16), b: parseInt(s[3] + s[3], 16), a: parseInt(s[4] + s[4], 16) / 255 };
+                } else if (/^#[0-9a-f]{3}$/i.test(s)) {
+                    res = { r: parseInt(s[1] + s[1], 16), g: parseInt(s[2] + s[2], 16), b: parseInt(s[3] + s[3], 16), a: 1 };
+                }
+                if (colorCache.size > 128) colorCache.clear();
+                colorCache.set(styleVal, res);
+                return res;
+            };
+            const isLowAlphaCanvasStyle = (styleVal, maxAlpha) => {
+                const parsed = parseCanvasColorRgba(styleVal);
+                return Boolean(parsed && Number.isFinite(parsed.a) && parsed.a > 0 && parsed.a <= (maxAlpha || 0.42));
+            };
+            const isMutedWatermarkSlateStyle = (styleVal) => {
+                const p = parseCanvasColorRgba(styleVal);
+                if (!p) return false;
+                if (p.a > 0 && p.a <= 0.42) return true;
+                const mx = Math.max(p.r, p.g, p.b);
+                const mn = Math.min(p.r, p.g, p.b);
+                return (mx - mn <= 36) && mx >= 16 && mx <= 105;
+            };
+            const resetPathTrack = (obj) => {
+                obj._qxCurveOps = 0; obj._qxLineOps = 0; obj._qxRectOps = 0;
+                obj._qxMinX = Infinity; obj._qxMaxX = -Infinity; obj._qxMinY = Infinity; obj._qxMaxY = -Infinity;
+            };
+            const expandPathBounds = (obj, x, y) => {
+                if (typeof x === 'number' && Number.isFinite(x)) { if (x < obj._qxMinX) obj._qxMinX = x; if (x > obj._qxMaxX) obj._qxMaxX = x; }
+                if (typeof y === 'number' && Number.isFinite(y)) { if (y < obj._qxMinY) obj._qxMinY = y; if (y > obj._qxMaxY) obj._qxMaxY = y; }
+            };
+            const hookPathPrimitives = (proto) => {
+                if (!proto || proto.__qxPathTrackPatched) return;
+                proto.__qxPathTrackPatched = true;
+                if (proto.beginPath) { const _bp = proto.beginPath; proto.beginPath = function () { resetPathTrack(this); return _bp.apply(this, arguments); }; }
+                if (proto.moveTo) { const _mt = proto.moveTo; proto.moveTo = function (x, y) { if (this._qxLineOps === undefined) resetPathTrack(this); this._qxLineOps++; expandPathBounds(this, x, y); return _mt.apply(this, arguments); }; }
+                if (proto.lineTo) { const _lt = proto.lineTo; proto.lineTo = function (x, y) { if (this._qxLineOps === undefined) resetPathTrack(this); this._qxLineOps++; expandPathBounds(this, x, y); return _lt.apply(this, arguments); }; }
+                if (proto.bezierCurveTo) { const _bc = proto.bezierCurveTo; proto.bezierCurveTo = function (a, b, c, d, x, y) { if (this._qxCurveOps === undefined) resetPathTrack(this); this._qxCurveOps++; expandPathBounds(this, x, y); expandPathBounds(this, a, b); expandPathBounds(this, c, d); return _bc.apply(this, arguments); }; }
+                if (proto.quadraticCurveTo) { const _qc = proto.quadraticCurveTo; proto.quadraticCurveTo = function (a, b, x, y) { if (this._qxCurveOps === undefined) resetPathTrack(this); this._qxCurveOps++; expandPathBounds(this, x, y); expandPathBounds(this, a, b); return _qc.apply(this, arguments); }; }
+                if (proto.arc) { const _ar = proto.arc; proto.arc = function (x, y, r) { if (this._qxCurveOps === undefined) resetPathTrack(this); this._qxCurveOps++; if (typeof r === 'number' && Number.isFinite(r)) { expandPathBounds(this, x - r, y - r); expandPathBounds(this, x + r, y + r); } return _ar.apply(this, arguments); }; }
+                if (proto.ellipse) { const _el = proto.ellipse; proto.ellipse = function (x, y, rx, ry) { if (this._qxCurveOps === undefined) resetPathTrack(this); this._qxCurveOps++; if (typeof rx === 'number' && typeof ry === 'number') { expandPathBounds(this, x - rx, y - ry); expandPathBounds(this, x + rx, y + ry); } return _el.apply(this, arguments); }; }
+                if (proto.arcTo) { const _at = proto.arcTo; proto.arcTo = function (x1, y1, x2, y2) { if (this._qxCurveOps === undefined) resetPathTrack(this); this._qxCurveOps++; expandPathBounds(this, x1, y1); expandPathBounds(this, x2, y2); return _at.apply(this, arguments); }; }
+                if (proto.rect) { const _rc = proto.rect; proto.rect = function () { if (this._qxRectOps === undefined) resetPathTrack(this); this._qxRectOps++; return _rc.apply(this, arguments); }; }
+                if (proto.addPath) { const _ap = proto.addPath; proto.addPath = function (sub) { if (this._qxCurveOps === undefined) resetPathTrack(this); if (sub && typeof sub === 'object') { this._qxCurveOps += (sub._qxCurveOps || 0); this._qxLineOps += (sub._qxLineOps || 0); this._qxRectOps += (sub._qxRectOps || 0); expandPathBounds(this, sub._qxMinX, sub._qxMinY); expandPathBounds(this, sub._qxMaxX, sub._qxMaxY); } return _ap.apply(this, arguments); }; }
+            };
+            const shouldBlockLowAlphaVectorGlyph = (ctx, isStroke, pathArg) => {
+                if (window.__qxExtPaused || !ctx) return false;
+                const ga = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
+                if (ga > 0 && ga < 0.08) return true;
+                const activeStyle = isStroke ? ctx.strokeStyle : ctx.fillStyle;
+                const lowAlpha = (ga > 0 && ga <= 0.38) || isLowAlphaCanvasStyle(activeStyle, 0.42);
+                const mutedOpaque = !lowAlpha && isStroke && isMutedWatermarkSlateStyle(activeStyle);
+                if (!lowAlpha && !mutedOpaque) return false;
+                const src = (pathArg && typeof pathArg === 'object' && (pathArg._qxCurveOps !== undefined || pathArg._qxLineOps !== undefined)) ? pathArg : ctx;
+                const curveOps = src._qxCurveOps || 0;
+                const lineOps = src._qxLineOps || 0;
+                const rectOps = src._qxRectOps || 0;
+                if (rectOps > 0 && curveOps === 0 && lineOps < 7) return false;
+                if (lowAlpha && curveOps < 1 && lineOps < 7) return false;
+                if (mutedOpaque && curveOps < 2 && lineOps < 7) return false;
+                const scale = getCanvasVisualScale(ctx);
+                const w = Number.isFinite(src._qxMaxX) && Number.isFinite(src._qxMinX) ? Math.abs(src._qxMaxX - src._qxMinX) * scale : 0;
+                const h = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY) ? Math.abs(src._qxMaxY - src._qxMinY) * scale : 0;
+                const hasBounds = Number.isFinite(src._qxMaxY) && Number.isFinite(src._qxMinY);
+                if (!hasBounds) return lowAlpha;
+                if (mutedOpaque) return h >= 40 && h <= 340 && w >= 24 && w <= 360;
+                return h >= 28 || w >= 28;
+            };
+            const isSvgWatermarkSrc = (src) => {
+                if (typeof src !== 'string' || !src) return false;
+                if (src.includes('qx-') || src.includes('#006a4e') || src.includes('#476d2c') || src.includes('#FF9933')) return false;
+                const cleanSrc = src.trim().replace(/^url\(\s*['"]?/i, '').replace(/['"]?\s*\)$/i, '');
+                if (cleanSrc.includes('data:image/svg+xml')) {
+                    let dec = cleanSrc;
+                    try {
+                        const b64m = cleanSrc.match(/data:image\/svg\+xml[^;]*;base64,([A-Za-z0-9+/=_-]+)/i);
+                        if (b64m && b64m[1]) dec = atob(b64m[1].replace(/-/g, '+').replace(/_/g, '/'));
+                        else dec = decodeURIComponent(cleanSrc.replace(/%(?![0-9a-fA-F]{2})/g, '%' + '25'));
+                    } catch (e) {}
+                    return /\bdemo\b/i.test(dec) || /<text[^>]*>\s*d\s*e\s*m\s*o\s*<\/text>/i.test(dec);
+                }
+                if (/flag|avatar|profile-level|logo|icon-academic/i.test(cleanSrc)) return false;
+                return /(?:^|[/_-])watermark(?:[/_.-]|$)|demo[-_]?(?:wm|watermark|bg|overlay|badge|label)|watermark[-_]?demo/i.test(cleanSrc);
+            };
+            const isDemoDrawImageArg = (img) => {
+                if (window.__qxExtPaused || !img) return false;
+                try {
+                    if (img.__qxDemoWmAsset) return true;
+                    if ((img._qxWmDrawCount || 0) > 0 && (img._qxCleanDrawCount || 0) === 0) return true;
+                    const src = img.currentSrc || img.src || '';
+                    if (typeof src === 'string' && isSvgWatermarkSrc(src)) { img.__qxDemoWmAsset = true; return true; }
+                    const alt = img.alt || (img.getAttribute ? img.getAttribute('alt') : '') || '';
+                    const wmAttr = img.getAttribute ? (img.getAttribute('data-watermark') || img.getAttribute('id') || img.getAttribute('class') || '') : '';
+                    if (/^\s*d\s*e\s*m\s*o\s*$/i.test(alt) || /watermark/i.test(wmAttr)) return true;
+                } catch (e) {}
+                return false;
+            };
+            const markCanvasWmStat = (ctx, isWm) => {
+                try {
+                    if (isWm) {
+                        window.__qxWmSkipped = (window.__qxWmSkipped || 0) + 1;
+                        __qxDiagState.wmSkipped = window.__qxWmSkipped;
+                    }
+                    const c = ctx && ctx.canvas;
+                    if (!c) return;
+                    if (isWm) c._qxWmDrawCount = (c._qxWmDrawCount || 0) + 1;
+                    else c._qxCleanDrawCount = (c._qxCleanDrawCount || 0) + 1;
+                } catch (e) {}
+            };
+            const isDemoCanvasWatermark = (ctx, text, isStroke) => {
+                if (window.__qxExtPaused) return false;
+                const s = typeof text === 'string' ? text : String(text ?? '');
+                const compact = s.replace(/[\s\u200b\u00a0._-]+/g, '').toLowerCase();
+                if (compact.includes('demo')) return true;
+                if (!compact || /^[-+$€£¥₹\d.,:%/\s]+$/.test(s)) return false;
+                const visualPx = parseCanvasFontPx(ctx?.font) * getCanvasVisualScale(ctx);
+                const ga = typeof ctx?.globalAlpha === 'number' ? ctx.globalAlpha : 1;
+                const activeStyle = isStroke ? ctx?.strokeStyle : ctx?.fillStyle;
+                const lowAlpha = (ga > 0 && ga <= 0.38) || isLowAlphaCanvasStyle(activeStyle, 0.42);
+                if ((visualPx >= 14 || lowAlpha) && compact.length >= 1 && compact.length <= 6 && /^[demo]+$/.test(compact)) return true;
+                if (visualPx >= 34 && compact.length > 0 && compact.length <= 24) return true;
+                return Boolean(lowAlpha && visualPx >= 20);
+            };
+            const patch2dProto = (proto) => {
+                if (!proto || proto.__zeroxProtoWatermarkBlockedV4) return;
+                proto.__zeroxProtoWatermarkBlockedV4 = true;
+                hookPathPrimitives(proto);
+                const _s = proto.__qxOrigStroke || proto.stroke;
+                if (_s) { proto.__qxOrigStroke = _s; proto.stroke = function (p) { if (shouldBlockLowAlphaVectorGlyph(this, true, p)) { markCanvasWmStat(this, true); return; } markCanvasWmStat(this, false); return arguments.length === 0 ? _s.call(this) : _s.apply(this, arguments); }; }
+                const _f = proto.__qxOrigFill || proto.fill;
+                if (_f) { proto.__qxOrigFill = _f; proto.fill = function (p) { if (shouldBlockLowAlphaVectorGlyph(this, false, typeof p === 'object' ? p : null)) { markCanvasWmStat(this, true); return; } markCanvasWmStat(this, false); return arguments.length === 0 ? _f.call(this) : _f.apply(this, arguments); }; }
+                const _ft = proto.__qxOrigFillText || proto.fillText;
+                if (_ft) { proto.__qxOrigFillText = _ft; proto.fillText = function (t) { if (isDemoCanvasWatermark(this, t, false)) { markCanvasWmStat(this, true); return; } markCanvasWmStat(this, false); return _ft.apply(this, arguments); }; }
+                const _st = proto.__qxOrigStrokeText || proto.strokeText;
+                if (_st) { proto.__qxOrigStrokeText = _st; proto.strokeText = function (t) { if (isDemoCanvasWatermark(this, t, true)) { markCanvasWmStat(this, true); return; } markCanvasWmStat(this, false); return _st.apply(this, arguments); }; }
+                const _di = proto.__qxOrigDrawImage || proto.drawImage;
+                if (_di) { proto.__qxOrigDrawImage = _di; proto.drawImage = function (img) { if (isDemoDrawImageArg(img)) { markCanvasWmStat(this, true); return; } markCanvasWmStat(this, false); return _di.apply(this, arguments); }; }
+                const _cp = proto.__qxOrigCreatePattern || proto.createPattern;
+                if (_cp) { proto.__qxOrigCreatePattern = _cp; proto.createPattern = function (img) { if (isDemoDrawImageArg(img)) { markCanvasWmStat(this, true); return null; } return _cp.apply(this, arguments); }; }
+            };
+            const patchGl = (proto) => {
+                if (!proto || proto.__zeroxWebGlDrawPatchedV3) return;
+                proto.__zeroxWebGlDrawPatchedV3 = true;
+                const _de = proto.__qxOrigDrawElements || proto.drawElements;
+                if (_de) { proto.__qxOrigDrawElements = _de; proto.drawElements = function (m, count) { if (!window.__qxExtPaused && (count === 1710 || (count > 0 && count % 1710 === 0 && count <= 17100))) { window.__qxWmSkipped = (window.__qxWmSkipped || 0) + 1; __qxDiagState.wmSkipped = window.__qxWmSkipped; return; } return _de.apply(this, arguments); }; }
+                const _da = proto.__qxOrigDrawArrays || proto.drawArrays;
+                if (_da) { proto.__qxOrigDrawArrays = _da; proto.drawArrays = function (m, f, count) { if (!window.__qxExtPaused && (count === 1710 || (count > 0 && count % 1710 === 0 && count <= 17100))) { window.__qxWmSkipped = (window.__qxWmSkipped || 0) + 1; __qxDiagState.wmSkipped = window.__qxWmSkipped; return; } return _da.apply(this, arguments); }; }
+            };
+            window.__qxPatchCanvasWin = function (winObj) {
+                try {
+                    if (!winObj) return;
+                    if (typeof winObj.createImageBitmap === 'function' && !winObj.__qxCreateBitmapPatched) {
+                        winObj.__qxCreateBitmapPatched = true;
+                        const origCib = winObj.createImageBitmap;
+                        winObj.createImageBitmap = function (source) {
+                            const wmFlag = isDemoDrawImageArg(source);
+                            return origCib.apply(this, arguments).then(bmp => { if (wmFlag && bmp) try { bmp.__qxDemoWmAsset = true; } catch (e) {} return bmp; });
+                        };
+                    }
+                    if (typeof winObj.Path2D !== 'undefined') {
+                        hookPathPrimitives(winObj.Path2D.prototype);
+                        if (!winObj.__qxPath2DCtorPatched) {
+                            winObj.__qxPath2DCtorPatched = true;
+                            const OrigPath2D = winObj.Path2D;
+                            winObj.Path2D = function Path2D(arg) {
+                                const inst = arguments.length === 0 ? new OrigPath2D() : new OrigPath2D(arg);
+                                if (typeof arg === 'string') {
+                                    resetPathTrack(inst);
+                                    const curves = arg.match(/[CcQqSsTtAa]/g);
+                                    const lines = arg.match(/[MmLlHhVv]/g);
+                                    inst._qxCurveOps = curves ? curves.length : 0;
+                                    inst._qxLineOps = lines ? lines.length : 0;
+                                    if (inst._qxCurveOps >= 1 || inst._qxLineOps >= 7) { inst._qxMinX = 0; inst._qxMaxX = 120; inst._qxMinY = 0; inst._qxMaxY = 120; }
+                                } else if (arg && typeof arg === 'object') {
+                                    inst._qxCurveOps = arg._qxCurveOps || 0; inst._qxLineOps = arg._qxLineOps || 0; inst._qxRectOps = arg._qxRectOps || 0;
+                                    inst._qxMinX = arg._qxMinX ?? Infinity; inst._qxMaxX = arg._qxMaxX ?? -Infinity; inst._qxMinY = arg._qxMinY ?? Infinity; inst._qxMaxY = arg._qxMaxY ?? -Infinity;
+                                }
+                                return inst;
+                            };
+                            winObj.Path2D.prototype = OrigPath2D.prototype;
+                        }
+                    }
+                    const HCE = winObj.HTMLCanvasElement;
+                    if (typeof HCE !== 'undefined' && !HCE.prototype.__zeroxEarlyContextPatchedV4) {
+                        HCE.prototype.__zeroxEarlyContextPatchedV4 = true;
+                        const origGetContext = HCE.prototype.__qxOrigGetContext || HCE.prototype.getContext;
+                        HCE.prototype.__qxOrigGetContext = origGetContext;
+                        HCE.prototype.getContext = function (type) {
+                            if (!window.__qxExtPaused && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) return null;
+                            const ctx = origGetContext.apply(this, arguments);
+                            if (ctx && (type === '2d' || type === 'experimental-2d') && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) {
+                                ctx.__zeroxWatermarkBlockedV4 = true;
+                                patch2dProto(ctx);
+                            }
+                            return ctx;
+                        };
+                    }
+                    const OCE = winObj.OffscreenCanvas;
+                    if (typeof OCE !== 'undefined' && OCE.prototype && !OCE.prototype.__zeroxEarlyOffscreenPatchedV4) {
+                        OCE.prototype.__zeroxEarlyOffscreenPatchedV4 = true;
+                        const origOffGet = OCE.prototype.__qxOrigGetContext || OCE.prototype.getContext;
+                        OCE.prototype.__qxOrigGetContext = origOffGet;
+                        OCE.prototype.getContext = function (type) {
+                            if (!window.__qxExtPaused && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) return null;
+                            const ctx = origOffGet.apply(this, arguments);
+                            if (ctx && (type === '2d' || type === 'experimental-2d') && !ctx.__zeroxProtoWatermarkBlockedV4 && !ctx.__zeroxWatermarkBlockedV4) {
+                                ctx.__zeroxWatermarkBlockedV4 = true;
+                                patch2dProto(ctx);
+                            }
+                            return ctx;
+                        };
+                    }
+                    if (typeof winObj.CanvasRenderingContext2D !== 'undefined') patch2dProto(winObj.CanvasRenderingContext2D.prototype);
+                    if (typeof winObj.OffscreenCanvasRenderingContext2D !== 'undefined') patch2dProto(winObj.OffscreenCanvasRenderingContext2D.prototype);
+                    if (typeof winObj.WebGLRenderingContext !== 'undefined') patchGl(winObj.WebGLRenderingContext.prototype);
+                    if (typeof winObj.WebGL2RenderingContext !== 'undefined') patchGl(winObj.WebGL2RenderingContext.prototype);
+                } catch (e) {}
+            };
+            window.__qxPatchCanvasWin(window);
+            if (pageWin && pageWin !== window) window.__qxPatchCanvasWin(pageWin);
+        } catch (e) {}
+    })();
 
-    window.__qxPatchCanvasWin = function (w) {
+    function isCssBgSvgDemo(bgVal) {
+        if (typeof bgVal !== 'string' || !bgVal || bgVal === 'none') return false;
+        if (bgVal.includes('qx-') || bgVal.includes('#006a4e') || bgVal.includes('#476d2c') || bgVal.includes('#FF9933')) return false;
+        if (/(?:^|[/_.-])watermark(?:[/_.-]|$)|demo[^a-z0-9]*\.svg|demo[-_]?(?:wm|watermark|bg|overlay|badge|label)|watermark[-_]?demo/i.test(bgVal)) return true;
+        if (!bgVal.includes('data:image/svg+xml')) return false;
+        let dec = bgVal;
         try {
-            const targetWin = w || window;
-            if (!targetWin || (__qxPatchedCanvasWins && __qxPatchedCanvasWins.has(targetWin))) return;
-            if (__qxPatchedCanvasWins) __qxPatchedCanvasWins.add(targetWin);
-            if (targetWin.CanvasRenderingContext2D && targetWin.CanvasRenderingContext2D.prototype) {
-                patchTextAndImageOnProto(targetWin.CanvasRenderingContext2D.prototype);
-            }
-            if (targetWin.OffscreenCanvasRenderingContext2D && targetWin.OffscreenCanvasRenderingContext2D.prototype) {
-                patchTextAndImageOnProto(targetWin.OffscreenCanvasRenderingContext2D.prototype);
+            const b64m = bgVal.match(/data:image\/svg\+xml[^;]*;base64,([A-Za-z0-9+/=_-]+)/i);
+            if (b64m && b64m[1]) dec = atob(b64m[1].replace(/-/g, '+').replace(/_/g, '/'));
+            else {
+                const startIdx = bgVal.indexOf('data:image/svg+xml');
+                const tail = startIdx >= 0 ? bgVal.slice(startIdx) : bgVal;
+                dec = decodeURIComponent(tail.replace(/%(?![0-9a-fA-F]{2})/g, '%' + '25'));
             }
         } catch (e) {}
-    };
-    window.__qxPatchCanvasWin(window);
-    if (pageWin && pageWin !== window) window.__qxPatchCanvasWin(pageWin);
+        return /\bdemo\b/i.test(dec) || /<text[^>]*>\s*d\s*e\s*m\s*o\s*<\/text>/i.test(dec);
+    }
+
+    function sweepWatermarkRoot(rootNode, now, force) {
+        if (!rootNode || typeof rootNode.querySelectorAll !== 'function') return;
+        const svgs = rootNode.querySelectorAll('svg');
+        for (let i = 0; i < svgs.length && i < 160; i++) {
+            const svg = svgs[i];
+            if (!svg || svg.classList.contains('qx-demo-watermark-hidden')) continue;
+            if (!force && __qxCleanSvgCache) {
+                const prevSvgTs = __qxCleanSvgCache.get(svg);
+                if (prevSvgTs && now - prevSvgTs < 2500) continue;
+            }
+            if (svg.closest && svg.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, qx-usermenu-trigger, header, nav, [data-qx-account="demo"], .grOBD, .p0Ijl')) {
+                if (__qxCleanSvgCache) __qxCleanSvgCache.set(svg, now);
+                continue;
+            }
+            const useOrImg = svg.querySelector('use[href*="demo" i], use[xlink\\:href*="demo" i], image[href*="demo" i], use[href*="watermark" i], image[href*="watermark" i]');
+            if (useOrImg) {
+                svg.classList.add('qx-demo-watermark-hidden');
+                continue;
+            }
+            const textEls = svg.querySelectorAll('text');
+            const tNodes = textEls.length > 0 ? textEls : svg.querySelectorAll('tspan');
+            if (tNodes.length === 0) {
+                const pathCount = svg.querySelectorAll('path').length;
+                const rectCount = svg.querySelectorAll('rect').length;
+                if (pathCount >= 2 && pathCount <= 28 && rectCount <= 4) {
+                    try {
+                        const r = svg.getBoundingClientRect();
+                        const cs = getComputedStyle(svg);
+                        const op = parseFloat(cs.opacity || '1');
+                        const childOpacityEl = svg.querySelector('[opacity], [fill-opacity]');
+                        const childOp = childOpacityEl ? parseFloat(childOpacityEl.getAttribute('opacity') || childOpacityEl.getAttribute('fill-opacity') || '1') : 1;
+                        const isOverlay = cs.position === 'absolute' || cs.pointerEvents === 'none' || op <= 0.45 || childOp <= 0.45;
+                        const hasCandleGreen = Boolean(svg.querySelector('[fill*="#0faf59" i], [fill*="#2cac40" i], [stroke*="#0faf59" i]'));
+                        if (r.width >= 120 && r.height >= 40 && isOverlay && !hasCandleGreen) {
+                            svg.classList.add('qx-demo-watermark-hidden');
+                            continue;
+                        }
+                    } catch (e) {}
+                }
+                if (__qxCleanSvgCache) __qxCleanSvgCache.set(svg, now);
+                continue;
+            }
+            let joined = '';
+            for (let k = 0; k < tNodes.length; k++) joined += (tNodes[k].textContent || '');
+            const compactWhole = joined.replace(/[\s\u200b\u00a0._-]+/g, '').toLowerCase();
+            if (compactWhole === 'demo' || (/^[demo]{2,8}$/.test(compactWhole) && compactWhole.includes('demo'))) {
+                svg.classList.add('qx-demo-watermark-hidden');
+                continue;
+            }
+            for (let k = 0; k < tNodes.length; k++) {
+                const el = tNodes[k];
+                const compactSvg = (el.textContent || '').replace(/[\s\u200b\u00a0._-]+/g, '').toLowerCase();
+                if (!/^[demo]+$/.test(compactSvg)) continue;
+                let fs = 0; let op = 1;
+                try { const cs = getComputedStyle(el); fs = parseFloat(cs.fontSize || '0'); op = parseFloat(cs.opacity || '1'); } catch (e) {}
+                if (compactSvg === 'demo' || (/^[demo]$/.test(compactSvg) && (fs >= 16 || op <= 0.45))) {
+                    el.classList.add('qx-demo-watermark-hidden');
+                }
+            }
+            if (__qxCleanSvgCache) __qxCleanSvgCache.set(svg, now);
+        }
+        const imgs = rootNode.querySelectorAll('img');
+        for (let i = 0; i < imgs.length && i < 120; i++) {
+            const img = imgs[i];
+            if (!img || img.classList.contains('qx-demo-watermark-hidden')) continue;
+            if (img.closest && img.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, qx-usermenu-trigger, header, nav, .p0Ijl, .grOBD, .qx-custom-user-row, [data-qx-account="demo"]')) continue;
+            const src = img.currentSrc || img.getAttribute('src') || '';
+            const alt = img.getAttribute('alt') || '';
+            const cls = img.getAttribute('class') || '';
+            if (/watermark/i.test(src + ' ' + cls) || /^\s*d\s*e\s*m\s*o\s*$/i.test(alt) || isCssBgSvgDemo(src)) {
+                img.classList.add('qx-demo-watermark-hidden');
+            }
+        }
+        rootNode.querySelectorAll('.usFyP, [data-watermark], [data-testid*="watermark" i], [class*="watermark" i]').forEach(el => {
+            if (!el || el.tagName === 'CANVAS' || el.classList.contains('qx-demo-watermark-hidden')) return;
+            if (el.closest && el.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, header, qx-usermenu-trigger')) return;
+            el.classList.add('qx-demo-watermark-hidden');
+        });
+    }
 
     var lastChartWmScanAt = 0;
     function hideChartDemoWatermarks(force) {
         if (window.__qxExtPaused || !document.body) return;
         const now = performance.now();
-        if (!force && now - lastChartWmScanAt < 2000) return;
+        if (!force && now - lastChartWmScanAt < 1800) return;
         lastChartWmScanAt = now;
         try {
-            document.querySelectorAll('.usFyP, [data-watermark], [data-testid*="watermark" i]').forEach(el => {
-                if (!el || el.tagName === 'CANVAS' || el.classList.contains('qx-demo-watermark-hidden')) return;
-                if (el.closest('header, qx-usermenu-trigger, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) return;
-                el.classList.add('qx-demo-watermark-hidden');
-            });
+            __qxDiagState.wmSkipped = Math.max(__qxDiagState.wmSkipped || 0, window.__qxWmSkipped || 0);
+            sweepWatermarkRoot(document, now, force);
+
+            const chartContainers = new Set();
             const canvases = document.querySelectorAll('canvas');
-            for (let i = 0; i < canvases.length && i < 12; i++) {
-                const cvs = canvases[i];
-                if ((cvs.offsetWidth || cvs.width || 0) < 160 || (cvs.offsetHeight || cvs.height || 0) < 100) continue;
-                const scopes = [cvs.parentElement, cvs.parentElement?.parentElement].filter(Boolean);
-                for (let s = 0; s < scopes.length; s++) {
-                    const sc = scopes[s];
-                    if (sc === document.body || sc === document.documentElement || sc.tagName === 'HEADER') continue;
-                    const overlays = sc.querySelectorAll('div, span, p, svg, img, [class*="watermark" i]');
-                    for (let j = 0; j < overlays.length && j < 40; j++) {
-                        const ov = overlays[j];
-                        if (!ov || ov === cvs || ov.classList.contains('qx-demo-watermark-hidden')) continue;
-                        if (ov.tagName === 'CANVAS' || ov.contains(cvs)) continue;
-                        if (ov.closest('header, nav, button, a, input, qx-usermenu-trigger, #settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay')) continue;
-                        if (ov.querySelector && ov.querySelector('canvas, button, input, a')) continue;
-                        const cls = typeof ov.className === 'string' ? ov.className : '';
-                        const cleanTxt = (ov.textContent || '').replace(/[\s\u200B-\u200D\uFEFF._-]+/g, '').trim();
-                        const isTextWm = /^demo(?:account)?$/i.test(cleanTxt);
-                        const isClassWm = /watermark/i.test(cls) && (!cleanTxt || isTextWm);
-                        const isImgWm = (ov.tagName === 'IMG' || ov.tagName === 'IMAGE') && isChartDemoWatermarkMedia(ov);
-                        const isBgWm = ov.style && ov.style.backgroundImage && /watermark|demo/i.test(ov.style.backgroundImage);
-                        if (isTextWm || isClassWm || isImgWm || isBgWm) {
-                            ov.classList.add('qx-demo-watermark-hidden');
-                        }
-                    }
+            for (let i = 0; i < canvases.length && i < 16; i++) {
+                const cv = canvases[i];
+                if ((cv.offsetWidth || cv.width || 0) < 120 || (cv.offsetHeight || cv.height || 0) < 60) continue;
+                let p = cv.parentElement;
+                for (let up = 0; up < 7 && p && p !== document.body && p !== document.documentElement; up++) {
+                    if (p.tagName !== 'HEADER' && p.tagName !== 'NAV') chartContainers.add(p);
+                    p = p.parentElement;
                 }
             }
+            const bgCandidates = new Set(document.querySelectorAll('[style*="data:image/svg+xml" i], [style*="mask" i], [class*="chart" i], [class*="graph" i], [class*="plot" i], [id*="chart" i], [class*="canvas" i], [class*="trading" i] > div'));
+            chartContainers.forEach(host => {
+                bgCandidates.add(host);
+                const chs = host.querySelectorAll('div, span, p');
+                for (let j = 0; j < chs.length && bgCandidates.size < 320; j++) bgCandidates.add(chs[j]);
+            });
+            bgCandidates.forEach(el => {
+                if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return;
+                if (el.shadowRoot && el.localName !== 'qx-usermenu-trigger') sweepWatermarkRoot(el.shadowRoot, now, force);
+                const elCls = typeof el.className === 'string' ? el.className : '';
+                if (!force && __qxCleanBgCache) {
+                    const cachedBg = __qxCleanBgCache.get(el);
+                    if (cachedBg && cachedBg.cls === elCls && now - cachedBg.ts < 2500) return;
+                }
+                if (el.closest('#settingsPopup, #qxPopupTxOverlay, #qxTxModal, #qx-tx-overlay, #qxAnalyticsModal, header, nav, qx-usermenu-trigger, .qx-fake-tx-container, .grOBD, .p0Ijl, [data-qx-account="demo"]')) {
+                    if (__qxCleanBgCache) __qxCleanBgCache.set(el, { cls: elCls, ts: now });
+                    return;
+                }
+                try {
+                    const cs = getComputedStyle(el);
+                    const bgImg = cs.backgroundImage || el.style.backgroundImage || '';
+                    if (bgImg && bgImg !== 'none' && isCssBgSvgDemo(bgImg)) {
+                        el.classList.add('qx-wm-bg-cleared');
+                    }
+                    const maskImg = cs.maskImage || cs.webkitMaskImage || el.style.maskImage || '';
+                    if (maskImg && maskImg !== 'none' && isCssBgSvgDemo(maskImg)) {
+                        el.classList.add('qx-wm-bg-cleared');
+                    }
+                    const bef = getComputedStyle(el, '::before');
+                    const aft = getComputedStyle(el, '::after');
+                    const hasPseudoDemo = [bef, aft].some(ps => {
+                        if (!ps) return false;
+                        const ct = (ps.content || '').replace(/['"]/g, '').replace(/[\s\u200b._-]+/g, '');
+                        if (/^demo$/i.test(ct)) return true;
+                        const pBg = ps.backgroundImage && ps.backgroundImage !== 'none' && isCssBgSvgDemo(ps.backgroundImage);
+                        const pMask = ps.maskImage && ps.maskImage !== 'none' && isCssBgSvgDemo(ps.maskImage);
+                        return pBg || pMask;
+                    });
+                    if (hasPseudoDemo) el.classList.add('qx-pseudo-demo-hidden');
+                    if (!el.classList.contains('qx-demo-watermark-hidden') && !el.querySelector('canvas, button, input, a')) {
+                        const rawTxt = (el.textContent || '').replace(/[\s\u200b\u00a0._-]+/g, '').toLowerCase();
+                        if ((rawTxt === 'demo' || rawTxt === 'demoaccount') && (el.children.length === 0 || (el.children.length >= 2 && el.children.length <= 6))) {
+                            el.classList.add('qx-demo-watermark-hidden');
+                        }
+                    }
+                    if (__qxCleanBgCache) __qxCleanBgCache.set(el, { cls: el.className || '', ts: now });
+                } catch (e) {}
+            });
+
             for (const sr of trackedShadowRoots) {
                 if (!sr) continue;
                 try {
+                    sweepWatermarkRoot(sr, now, force);
                     sr.querySelectorAll('.usFyP, [data-watermark], [data-testid*="watermark" i], [class*="watermark" i]').forEach(el => {
                         if (!el || el.tagName === 'CANVAS' || el.classList.contains('qx-demo-watermark-hidden')) return;
                         el.classList.add('qx-demo-watermark-hidden');
@@ -1086,20 +1405,34 @@
                     });
                 } catch (e) {}
             }
+
             const frames = document.querySelectorAll('iframe');
             for (let f = 0; f < frames.length && f < 6; f++) {
                 try {
-                    if (frames[f].contentWindow) window.__qxPatchCanvasWin(frames[f].contentWindow);
+                    if (frames[f].contentWindow && typeof window.__qxPatchCanvasWin === 'function') window.__qxPatchCanvasWin(frames[f].contentWindow);
+                    if (frames[f].contentDocument && frames[f].contentDocument.body) sweepWatermarkRoot(frames[f].contentDocument, now, force);
                 } catch (e) {}
             }
         } catch (e) {}
     }
     try {
-        if (document.querySelector('canvas')) {
-            setTimeout(() => {
+        const nudgeChartRepaint = () => {
+            if (window.__qxExtPaused) return;
+            if (document.querySelector('canvas')) {
                 try { window.dispatchEvent(new Event('resize')); } catch (e) {}
-            }, 40);
-        }
+            }
+            document.querySelectorAll('iframe').forEach(f => {
+                try {
+                    if (f.contentWindow && f.contentWindow !== window && typeof window.__qxPatchCanvasWin === 'function') {
+                        window.__qxPatchCanvasWin(f.contentWindow);
+                        f.contentWindow.dispatchEvent(new Event('resize'));
+                    }
+                } catch (ie) {}
+            });
+        };
+        setTimeout(nudgeChartRepaint, 120);
+        setTimeout(nudgeChartRepaint, 550);
+        setTimeout(nudgeChartRepaint, 1400);
     } catch (e) {}
 
     /* --- 3. UI STYLES (FIXED PERFECT CIRCLE FLAG, NON-SQUISHED AVATAR, TOP-3 MEDALS & FAKE TX) --- */
@@ -2092,6 +2425,9 @@
         }
         .usFyP, .qx-demo-watermark-hidden, [data-watermark], [data-testid*="watermark" i]:not(canvas) {
             display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+        }
+        .qx-wm-bg-cleared {
+            background-image: none !important; mask-image: none !important; -webkit-mask-image: none !important;
         }
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -5745,7 +6081,7 @@
     var qxScheduledTimer = null;
     var qxMutationRafId = 0;
     var qxLastMutationRun = 0;
-    var qxPendingMutFlags = { lb: false, tx: false };
+    var qxPendingMutFlags = { lb: false, tx: false, wm: false };
     const IGNORED_MO_IDS = new Set(['settingsPopup', 'qxPopupTxOverlay', 'qxTxModal', 'qx-tx-overlay', 'qxAnalyticsModal', 'qxNativeAlertModal', 'centeredDeveloperMessage']);
     const IGNORED_MO_CLS_RE = /\b(?:qx-profit-line|qx-custom-user-row|qx-custom-trader-popover|qx-fake-tx-container|qx-tx-toolbar|qx-bonus-banner-hidden|swal2-container|message-popup|timer|clock)\b/i;
     const isIgnoredMutationEl = (node) => {
@@ -5779,10 +6115,13 @@
         }
         __qxDiagState.obsFlushes++;
         const flags = qxPendingMutFlags;
-        qxPendingMutFlags = { lb: false, tx: false };
+        qxPendingMutFlags = { lb: false, tx: false, wm: false };
         qxIsFixing = true;
         try {
             const bal = getBalance();
+            if (flags.wm) {
+                hideChartDemoWatermarks(false);
+            }
             if (flags.lb) {
                 removeBonusBanner(true);
                 lastLeaderboardCardScanAt = 0;
@@ -5808,6 +6147,7 @@
         __qxDiagState.obsEvents++;
         let hasUrgentPromoOrLb = false;
         let hasTxMutation = false;
+        let hasWmMutation = false;
         let prevEl = null;
         let prevIgnored = false;
         const limit = Math.min(mutations.length, 20);
@@ -5828,13 +6168,18 @@
                 const added = m.addedNodes[j];
                 if (!added || added.nodeType !== 1) continue;
                 const aCls = typeof added.className === 'string' ? added.className : '';
+                if (added.tagName === 'CANVAS' || added.tagName === 'SVG' || /watermark|usFyP|chart|graph|plot/i.test(aCls)) {
+                    hasWmMutation = true;
+                }
                 if (added.tagName === 'TABLE' || /transaction|history|payment|withdrawal/i.test(aCls)) {
                     hasTxMutation = true;
                 } else if (added.tagName === 'ASIDE' || /leader|rating|drawer|promo|bonus|banner/i.test(aCls)) {
                     hasUrgentPromoOrLb = true;
                 } else if (added.childElementCount <= 8) {
                     const txt = (added.textContent || '').slice(0, 220);
-                    if (PROMO_BANNER_RE.test(txt) || /your\s+position|leader\s*board/i.test(txt)) {
+                    if (/^\s*d\s*e\s*m\s*o\s*$/i.test(txt)) {
+                        hasWmMutation = true;
+                    } else if (PROMO_BANNER_RE.test(txt) || /your\s+position|leader\s*board/i.test(txt)) {
                         hasUrgentPromoOrLb = true;
                     } else if (/transaction\s*id|payment\s*system/i.test(txt)) {
                         hasTxMutation = true;
@@ -5848,9 +6193,10 @@
             __qxDiagState.obsLockedUntil = performance.now() + 2000;
             qxDiagLog(`WARN: MO cb took ${Math.round(cbDt)}ms -> cooled down 2s`);
         }
-        if (!hasUrgentPromoOrLb && !hasTxMutation) return;
+        if (!hasUrgentPromoOrLb && !hasTxMutation && !hasWmMutation) return;
         if (hasUrgentPromoOrLb) qxPendingMutFlags.lb = true;
         if (hasTxMutation) qxPendingMutFlags.tx = true;
+        if (hasWmMutation) qxPendingMutFlags.wm = true;
         if (!qxMutationRafId) {
             qxMutationRafId = requestAnimationFrame(flushQueuedMutations);
         }
@@ -5894,7 +6240,7 @@
             url: location.href,
             title: document.title,
             paused: Boolean(window.__qxExtPaused),
-            demoToLiveEnabled: false,
+            demoToLiveEnabled: Boolean(window.__qxHookedBoot),
             shadowLockActive: Boolean(window.__qxFastLock),
             trackedShadows: trackedShadowRoots.size,
             chartWatermarkRemoved: true,
@@ -5919,5 +6265,8 @@
         return '0X Stopped';
     };
 
-    qxDiagLog(`0X Shadow + Chart Watermark Remove + Leaderboard + Tx Suite Ready.`);
+    qxDiagLog(`0X Hook + Shadow + Chart Watermark + Leaderboard + Tx Suite Ready.`);
 })();
+} catch (__qxErr) {
+  console.error('[0X-DIAG] FATAL:', __qxErr);
+}
