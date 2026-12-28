@@ -13,21 +13,19 @@ javascript:(() => {
     const _origPush = History.prototype.pushState;
 
     let urlLockActive = false;
-    const rewriteUrl = (u) => {
-      const str = u instanceof URL ? u.href : u;
-      if (typeof str !== "string") return str;
-      return /\/demo-trade\b/i.test(str) ? str.replace(/\/demo-trade\b/i, "/trade") : str;
+    const resolveHref = (u) => {
+      try {
+        return new URL(u instanceof URL ? u.href : String(u), location.href).href;
+      } catch (_) { return ""; }
     };
-    const isSameUrl = (u) =>
-      u === location.href || u === (location.pathname + location.search + location.hash) || u === location.pathname;
 
     const wrapHistory = (origFn, nativeFn) => {
       const fn = function (state, title, url) {
         if (urlLockActive && url != null) {
-          const str = url instanceof URL ? url.href : url;
-          if (typeof str === "string" && /\/demo-trade\b/i.test(str)) {
-            const next = rewriteUrl(str);
-            if (isSameUrl(next)) return;
+          const full = resolveHref(url);
+          if (/\/demo-trade\b/i.test(full)) {
+            const next = full.replace(/\/demo-trade\b/i, "/trade");
+            if (next === location.href) return;
             return nativeFn.call(this, state, title, next);
           }
         }
@@ -37,10 +35,21 @@ javascript:(() => {
       return fn;
     };
 
-    try {
-      History.prototype.replaceState = wrapHistory(_origReplace, _origReplace);
-      History.prototype.pushState = wrapHistory(_origPush, _origPush);
-    } catch (_) {}
+    const lockHistoryMethod = (obj, prop, nativeFn) => {
+      try {
+        let cur = wrapHistory(nativeFn, nativeFn);
+        Object.defineProperty(obj, prop, {
+          configurable: true,
+          get: () => cur,
+          set: (v) => {
+            if (typeof v === "function") cur = wrapHistory(v, nativeFn);
+          }
+        });
+      } catch (_) {}
+    };
+
+    lockHistoryMethod(History.prototype, "replaceState", _origReplace);
+    lockHistoryMethod(History.prototype, "pushState", _origPush);
 
     const isMenuTarget = (el) => {
       try {
@@ -81,16 +90,8 @@ javascript:(() => {
       window.__qxLiveRunning = true;
 
       urlLockActive = true;
-      try {
-        const ir = Object.getOwnPropertyDescriptor(history, "replaceState");
-        if (ir && ir.configurable) {
-          Object.defineProperty(history, "replaceState", { configurable: true, value: wrapHistory(ir.value || _origReplace, _origReplace) });
-        }
-        const ip = Object.getOwnPropertyDescriptor(history, "pushState");
-        if (ip && ip.configurable) {
-          Object.defineProperty(history, "pushState", { configurable: true, value: wrapHistory(ip.value || _origPush, _origPush) });
-        }
-      } catch (_) {}
+      lockHistoryMethod(history, "replaceState", _origReplace);
+      lockHistoryMethod(history, "pushState", _origPush);
 
       const ensureUrl = () => {
         try {
@@ -104,6 +105,25 @@ javascript:(() => {
           }
         } catch (_) {}
       };
+
+      try {
+        if (window.navigation && window.navigation.addEventListener) {
+          window.navigation.addEventListener("currententrychange", () => {
+            if (urlLockActive) ensureUrl();
+          }, true);
+          window.navigation.addEventListener("navigate", (e) => {
+            if (!urlLockActive) return;
+            const dest = e?.destination?.url || "";
+            if (/\/demo-trade\b/i.test(dest)) {
+              if (e.cancelable) { try { e.preventDefault(); } catch (_) {} }
+              queueMicrotask(ensureUrl);
+            }
+          }, true);
+        }
+      } catch (_) {}
+
+      window.addEventListener("popstate", ensureUrl, true);
+      window.addEventListener("hashchange", ensureUrl, true);
 
       const TARGET_TITLE = "Live trading | Quotex";
       const FAKE_JS_TITLE = "Demo trading | Quotex";
